@@ -18,6 +18,7 @@ class WorldwideSplashViewBuilder(
     fun create(): FrameLayout {
         val splash = FrameLayout(context).apply {
             isClickable = true
+            elevation = dp(100).toFloat()
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         }
 
