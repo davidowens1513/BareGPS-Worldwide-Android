@@ -351,7 +351,6 @@ class MainActivity : ComponentActivity() {
             dp = ::dp,
             dpFloat = ::dp,
             blue = blue,
-            compactUiScale = { compactUiScale },
         )
     }
     private val gpxStorage: GpxFileStore by lazy { GpxStorage(this) }
@@ -973,12 +972,36 @@ class MainActivity : ComponentActivity() {
         mapView = MapView(this)
         mapView.onCreate(savedInstanceState)
         root.addView(mapView, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+        val worldwideSplash = WorldwideSplashViewBuilder(this, ::dp).create()
+        root.addView(worldwideSplash, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+        var mapChromeReady = false
+        var windowFocused = false
+        var splashDismissalScheduled = false
+        val scheduleSplashDismissal = {
+            if (mapChromeReady && windowFocused && !splashDismissalScheduled) {
+                splashDismissalScheduled = true
+                worldwideSplash.postDelayed({
+                    worldwideSplash.animate()
+                        .alpha(0f)
+                        .setDuration(140L)
+                        .withEndAction { root.removeView(worldwideSplash) }
+                        .start()
+                }, 900L)
+            }
+        }
+        worldwideSplash.viewTreeObserver.addOnWindowFocusChangeListener { hasFocus ->
+            windowFocused = hasFocus
+            scheduleSplashDismissal()
+        }
         setContentView(root)
 
         mapView.getMapAsync { mapLibreMap ->
             map = mapLibreMap
             configureMap(mapLibreMap)
             addMapChrome(root)
+            worldwideSplash.bringToFront()
+            mapChromeReady = true
+            scheduleSplashDismissal()
         }
     }
 

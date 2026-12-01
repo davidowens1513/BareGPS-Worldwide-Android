@@ -4,8 +4,8 @@
     <style name="Theme.BareGPSWorldwideAndroid" parent="android:Theme.Material.Light.NoActionBar" />
 
     <style name="Theme.BareGPSWorldwideAndroid.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/baregps_splash_green</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_baregps_logo</item>
+        <item name="windowSplashScreenBackground">@color/baregps_splash_purple</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_transparent</item>
         <item name="postSplashScreenTheme">@style/Theme.BareGPSWorldwideAndroid</item>
     </style>
 </resources>

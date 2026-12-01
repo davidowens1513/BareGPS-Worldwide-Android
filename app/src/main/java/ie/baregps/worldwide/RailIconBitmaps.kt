@@ -5,6 +5,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.Typeface
 import kotlin.math.cos
@@ -49,10 +51,11 @@ object RailIconBitmaps {
                 line(w * 0.58f, w * 0.58f, w * 0.80f, w * 0.80f)
             }
             RailIcon.Pin -> {
-                oval(w * 0.30f, w * 0.14f, w * 0.70f, w * 0.54f)
-                line(w * 0.31f, w * 0.43f, c, w * 0.84f)
-                line(w * 0.69f, w * 0.43f, c, w * 0.84f)
-                oval(w * 0.43f, w * 0.27f, w * 0.57f, w * 0.41f)
+                oval(w * 0.31f, w * 0.10f, w * 0.69f, w * 0.48f)
+                line(w * 0.32f, w * 0.39f, c, w * 0.72f)
+                line(w * 0.68f, w * 0.39f, c, w * 0.72f)
+                oval(w * 0.44f, w * 0.23f, w * 0.56f, w * 0.35f)
+                oval(w * 0.22f, w * 0.69f, w * 0.78f, w * 0.88f)
             }
             RailIcon.Question -> {
                 paint.style = Paint.Style.FILL
@@ -72,10 +75,11 @@ object RailIconBitmaps {
                     if (index == 0) gear.moveTo(x, y) else gear.lineTo(x, y)
                 }
                 gear.close()
-                paint.style = Paint.Style.STROKE
-                paint.strokeWidth = gearStrokeWidth
+                paint.style = Paint.Style.FILL
                 canvas.drawPath(gear, paint)
-                oval(w * 0.39f, w * 0.39f, w * 0.61f, w * 0.61f)
+                paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+                canvas.drawCircle(c, c, w * 0.115f, paint)
+                paint.xfermode = null
             }
             RailIcon.Folder -> {
                 val folder = Path().apply {
@@ -105,20 +109,15 @@ object RailIconBitmaps {
                 }
             }
             RailIcon.Drive -> {
-                val cloud = Path().apply {
-                    moveTo(w * 0.23f, w * 0.58f)
-                    cubicTo(w * 0.23f, w * 0.45f, w * 0.36f, w * 0.42f, w * 0.43f, w * 0.48f)
-                    cubicTo(w * 0.47f, w * 0.34f, w * 0.69f, w * 0.38f, w * 0.71f, w * 0.55f)
-                    lineTo(w * 0.76f, w * 0.55f)
-                    cubicTo(w * 0.86f, w * 0.55f, w * 0.87f, w * 0.70f, w * 0.76f, w * 0.70f)
-                    lineTo(w * 0.26f, w * 0.70f)
-                    cubicTo(w * 0.15f, w * 0.70f, w * 0.14f, w * 0.58f, w * 0.23f, w * 0.58f)
-                }
-                canvas.drawPath(cloud, paint)
-                line(c, w * 0.20f, c, w * 0.53f)
-                line(w * 0.38f, w * 0.42f, c, w * 0.54f)
-                line(w * 0.62f, w * 0.42f, c, w * 0.54f)
-                line(w * 0.33f, w * 0.82f, w * 0.67f, w * 0.82f)
+                paint.style = Paint.Style.FILL
+                roundRect(w * 0.17f, w * 0.22f, w * 0.83f, w * 0.78f, w * 0.09f)
+                paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+                roundRect(w * 0.24f, w * 0.31f, w * 0.76f, w * 0.56f, w * 0.035f)
+                paint.xfermode = null
+                paint.color = Color.WHITE
+                canvas.drawCircle(w * 0.69f, w * 0.67f, w * 0.035f, paint)
+                canvas.drawCircle(w * 0.58f, w * 0.67f, w * 0.035f, paint)
+                paint.color = iconColor
             }
             RailIcon.Play -> {
                 paint.style = Paint.Style.FILL
@@ -155,7 +154,9 @@ object RailIconBitmaps {
                     lineTo(w * 0.20f, w * 0.36f)
                     close()
                 }
+                paint.style = Paint.Style.FILL
                 canvas.drawPath(top, paint)
+                paint.style = Paint.Style.STROKE
                 line(w * 0.24f, w * 0.52f, c, w * 0.70f)
                 line(w * 0.76f, w * 0.52f, c, w * 0.70f)
                 line(w * 0.24f, w * 0.66f, c, w * 0.84f)
@@ -170,20 +171,25 @@ object RailIconBitmaps {
                 canvas.drawCircle(c, c, scopeDotRadius, paint)
             }
             RailIcon.North -> {
-                line(c, w * 0.13f, c, w * 0.63f)
                 val arrow = Path().apply {
-                    moveTo(c, w * 0.11f)
-                    lineTo(w * 0.34f, w * 0.34f)
-                    lineTo(c, w * 0.26f)
-                    lineTo(w * 0.66f, w * 0.34f)
+                    moveTo(c, w * 0.12f)
+                    lineTo(w * 0.75f, w * 0.82f)
+                    lineTo(c, w * 0.66f)
+                    lineTo(w * 0.25f, w * 0.82f)
                     close()
                 }
                 paint.style = Paint.Style.FILL
                 canvas.drawPath(arrow, paint)
-                paint.textAlign = Paint.Align.CENTER
-                paint.typeface = Typeface.DEFAULT_BOLD
-                paint.textSize = northTextSize
-                canvas.drawText("N", c, w * 0.93f, paint)
+                paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+                val inner = Path().apply {
+                    moveTo(c, w * 0.29f)
+                    lineTo(w * 0.62f, w * 0.66f)
+                    lineTo(c, w * 0.58f)
+                    lineTo(w * 0.38f, w * 0.66f)
+                    close()
+                }
+                canvas.drawPath(inner, paint)
+                paint.xfermode = null
             }
         }
         if (redDot) {

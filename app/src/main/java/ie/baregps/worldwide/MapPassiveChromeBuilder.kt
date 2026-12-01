@@ -75,28 +75,28 @@ class MapPassiveChromeBuilder(
         val box = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(4), 0, 0)
         }
         val logo = ImageView(context).apply {
             setImageResource(R.drawable.baregps_logo)
             scaleType = ImageView.ScaleType.CENTER_CROP
-            background = roundedRect(green, dp(5).toFloat())
+            background = roundedRect(Color.TRANSPARENT, dp(5).toFloat())
+            foreground = borderRect(Color.TRANSPARENT, Color.argb(97, 255, 255, 255), 0.8f, dp(5).toFloat())
             clipToOutline = true
         }
-        box.addView(logo, LinearLayout.LayoutParams(dp(28), dp(28)))
+        box.addView(logo, LinearLayout.LayoutParams(dp(24), dp(24)))
         box.addView(TextView(context).apply {
-            text = "BareGPS Worldwide"
-            textSize = 14f
+            text = "BareGPS"
+            textSize = 16f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(green)
+            setTextColor(Color.rgb(98, 0, 186))
             includeFontPadding = false
-            setShadowLayer(dpFloat(1f), 0f, dpFloat(1f), Color.WHITE)
+            setShadowLayer(dpFloat(1.25f), 0f, dpFloat(0.5f), Color.argb(140, 0, 0, 0))
             setSingleLine(true)
-            setPadding(dp(7), 0, 0, 0)
+            setPadding(dp(8), 0, 0, 0)
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(box, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START).apply {
-            topMargin = dp(24)
-            leftMargin = dp(8)
+            topMargin = dp(32)
+            leftMargin = dp(14)
         })
     }
 

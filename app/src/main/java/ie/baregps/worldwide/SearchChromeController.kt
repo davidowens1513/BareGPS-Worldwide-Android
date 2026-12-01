@@ -77,9 +77,9 @@ class SearchChromeController(
                     toggle()
                 }
             }
-        }, LinearLayout.LayoutParams(dp(SearchChromeDisplay.COLLAPSED_WIDTH_DP), dp(SearchChromeDisplay.TOOL_HEIGHT_DP)))
-        root.addView(searchContainer, FrameLayout.LayoutParams(dp(SearchChromeDisplay.COLLAPSED_WIDTH_DP), dp(SearchChromeDisplay.TOOL_HEIGHT_DP), Gravity.TOP or Gravity.END).apply {
-            topMargin = dp(74)
+        }, LinearLayout.LayoutParams(dp(SearchChromeDisplay.SEARCH_BUTTON_DP), dp(SearchChromeDisplay.TOOL_HEIGHT_DP)))
+        root.addView(searchContainer, FrameLayout.LayoutParams(dp(SearchChromeDisplay.SEARCH_BUTTON_DP), dp(SearchChromeDisplay.TOOL_HEIGHT_DP), Gravity.TOP or Gravity.END).apply {
+            topMargin = dp(24)
             rightMargin = dp(16)
         })
 
@@ -90,8 +90,8 @@ class SearchChromeController(
             elevation = dp(3).toFloat()
             setPadding(dp(9))
             setOnClickListener { onGoToCoordinates() }
-        }, FrameLayout.LayoutParams(dp(SearchChromeDisplay.COLLAPSED_WIDTH_DP), dp(SearchChromeDisplay.TOOL_HEIGHT_DP), Gravity.TOP or Gravity.END).apply {
-            topMargin = dp(124)
+        }, FrameLayout.LayoutParams(dp(SearchChromeDisplay.GO_TO_BUTTON_DP), dp(SearchChromeDisplay.GO_TO_BUTTON_DP), Gravity.TOP or Gravity.END).apply {
+            topMargin = dp(74)
             rightMargin = dp(16)
         })
 
@@ -103,7 +103,7 @@ class SearchChromeController(
             setPadding(dp(6), dp(6), dp(6), dp(6))
         }
         root.addView(searchSuggestionsPanel, FrameLayout.LayoutParams(dp(SearchChromeDisplay.EXPANDED_WIDTH_DP), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply {
-            topMargin = dp(174)
+            topMargin = dp(124)
             rightMargin = dp(16)
         })
     }

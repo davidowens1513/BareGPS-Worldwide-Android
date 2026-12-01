@@ -137,14 +137,28 @@ class PanelDialogHost(
         LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(20), dp(20), dp(10))
-            val logo = ImageView(context).apply { setImageResource(R.drawable.baregps_logo) }
-            addView(logo, LinearLayout.LayoutParams(dp(24), dp(24)))
-            addView(TextView(context).apply {
-                text = title
-                textSize = 20f
-                typeface = Typeface.DEFAULT_BOLD
-                gravity = Gravity.CENTER
-                setTextColor(Color.BLACK)
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                val logo = ImageView(context).apply {
+                    setImageResource(R.drawable.baregps_logo)
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    background = AppDrawables.roundedRect(Color.TRANSPARENT, dp(5).toFloat())
+                    foreground = AppDrawables.borderRect(Color.TRANSPARENT, Color.rgb(198, 198, 202), 0.5f, dp(5).toFloat())
+                    clipToOutline = true
+                }
+                addView(logo, LinearLayout.LayoutParams(dp(24), dp(24)))
+                addView(TextView(context).apply {
+                    text = title
+                    textSize = 20f
+                    typeface = Typeface.DEFAULT_BOLD
+                    gravity = Gravity.CENTER
+                    setTextColor(Color.BLACK)
+                }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    leftMargin = dp(10)
+                    rightMargin = dp(10)
+                })
+                addView(View(context), LinearLayout.LayoutParams(dp(24), dp(24)))
             }, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
 

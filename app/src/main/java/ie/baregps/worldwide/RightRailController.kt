@@ -6,13 +6,14 @@ import android.graphics.Color
 import android.view.Gravity
 import android.widget.FrameLayout
 import android.widget.ImageView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
 class RightRailController(
     private val context: Context,
     private val dp: (Int) -> Int,
     private val dpFloat: (Float) -> Float,
     private val blue: Int,
-    private val compactUiScale: () -> Float,
 ) {
     private val buttons = mutableMapOf<RailIcon, ImageView>()
 
@@ -21,13 +22,22 @@ class RightRailController(
         actions.forEachIndexed { index, (icon, action) ->
             val button = circleButton(icon, action)
             buttons[icon] = button
-            root.addView(button, railParams(index, actions.size))
+            val bottomMarginDp = RailLayoutDisplay.bottomMarginsDp(actions.size)[index]
+            root.addView(button, railParams(bottomMarginDp))
+            ViewCompat.setOnApplyWindowInsetsListener(button) { view, windowInsets ->
+                val navigationInset = windowInsets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+                val params = view.layoutParams as FrameLayout.LayoutParams
+                params.bottomMargin = dp(bottomMarginDp) + navigationInset
+                view.layoutParams = params
+                windowInsets
+            }
+            ViewCompat.requestApplyInsets(button)
         }
     }
 
     fun iconBitmap(
         icon: RailIcon,
-        size: Int = dp(31),
+        size: Int = dp(29),
         iconColor: Int = blue,
         redDot: Boolean = false,
         dotColor: Int = Color.rgb(218, 55, 48),
@@ -40,7 +50,7 @@ class RightRailController(
             dotColor = dotColor,
             strokeWidth = dpFloat(2.5f),
             gearStrokeWidth = dpFloat(2.2f),
-            questionTextSize = dp(25).toFloat(),
+            questionTextSize = dp(21).toFloat(),
             northTextSize = dp(12).toFloat(),
             recordsDotRadius = dpFloat(1.2f),
             scopeDotRadius = dpFloat(2.3f),
@@ -80,16 +90,9 @@ class RightRailController(
             setOnClickListener { action() }
         }
 
-    private fun railParams(index: Int, count: Int): FrameLayout.LayoutParams {
-        val displayMetrics = context.resources.displayMetrics
-        val heightDp = displayMetrics.heightPixels / displayMetrics.density
-        val spec = RailLayoutDisplay.layoutSpec(heightDp = heightDp, compactUiScale = compactUiScale(), count = count)
-        return railParams(top = spec.topDp + index * spec.spacingDp)
-    }
-
-    private fun railParams(top: Int): FrameLayout.LayoutParams =
-        FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP or Gravity.END).apply {
-            topMargin = dp(top)
+    private fun railParams(bottom: Int): FrameLayout.LayoutParams =
+        FrameLayout.LayoutParams(dp(44), dp(44), Gravity.BOTTOM or Gravity.END).apply {
+            bottomMargin = dp(bottom)
             rightMargin = dp(16)
         }
 }
