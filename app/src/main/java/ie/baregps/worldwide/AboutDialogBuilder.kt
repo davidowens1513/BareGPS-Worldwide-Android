@@ -289,11 +289,7 @@ class AboutDialogBuilder(
             iconColor = iconColor,
             redDot = false,
             strokeWidth = dpFloat(2.5f),
-            gearStrokeWidth = dpFloat(2.2f),
-            questionTextSize = dp(25).toFloat(),
-            northTextSize = dp(12).toFloat(),
             recordsDotRadius = dpFloat(1.2f),
-            scopeDotRadius = dpFloat(2.3f),
             recordsCornerRadius = dpFloat(2f),
         )
 }

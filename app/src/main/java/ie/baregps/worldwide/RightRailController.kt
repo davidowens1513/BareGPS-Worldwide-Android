@@ -49,11 +49,7 @@ class RightRailController(
             redDot = redDot,
             dotColor = dotColor,
             strokeWidth = dpFloat(2.5f),
-            gearStrokeWidth = dpFloat(2.2f),
-            questionTextSize = dp(21).toFloat(),
-            northTextSize = dp(12).toFloat(),
             recordsDotRadius = dpFloat(1.2f),
-            scopeDotRadius = dpFloat(2.3f),
             recordsCornerRadius = dpFloat(2f),
         )
 
