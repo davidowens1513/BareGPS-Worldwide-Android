@@ -1,0 +1,106 @@
+package ie.baregps.ireland
+
+import org.maplibre.android.annotations.Marker
+import org.maplibre.android.camera.CameraPosition
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory
+
+class MapWorkflowController(
+    private val map: () -> MapLibreMap?,
+    private val mapStyleResolver: MapStyleResolver,
+    private val selectedLayerName: () -> String,
+    private val showsIrishGrid: () -> Boolean,
+    private val maximumUsableZoom: () -> Double,
+    private val applyMapGestureLock: () -> Unit,
+    private val resetAttributionLabel: () -> Unit,
+    private val updateCacheRailButtonState: () -> Unit,
+    private val refreshMapOverlaysAfterStyleLoad: (MapLibreMap) -> Unit,
+    private val refreshOfflineRegionInventory: () -> Unit,
+    private val startSnailTrailUpdatesIfAllowed: () -> Unit,
+    private val updateCurrentGridRefOverlay: () -> Unit,
+    private val updateZoomSliderFromMap: () -> Unit,
+    private val handleMarkerClick: (Marker) -> Boolean,
+    private val handleMapClick: (LatLng) -> Boolean,
+    private val showMapPointActions: (LatLng) -> Unit,
+    private val handleMapCameraIdle: () -> Unit,
+) {
+    fun configure(mapLibreMap: MapLibreMap) {
+        configureUi(mapLibreMap)
+        setInitialCamera(mapLibreMap)
+        loadInitialStyle(mapLibreMap)
+        bindInteractions(mapLibreMap)
+        updateCurrentGridRefOverlay()
+        updateZoomSliderFromMap()
+    }
+
+    fun applySelectedLayer() {
+        resetAttributionLabel()
+        updateCacheRailButtonState()
+        map()?.setStyle(Style.Builder().fromUri(mapStyleResolver.styleUriForLayer(selectedLayerName()))) {
+            map()?.let(refreshMapOverlaysAfterStyleLoad)
+        }
+    }
+
+    fun applyIrishGridVisibility() {
+        val style = map()?.style ?: return
+        val visibility = if (showsIrishGrid()) Property.VISIBLE else Property.NONE
+        IRISH_GRID_LAYER_IDS.forEach { layerId ->
+            style.getLayer(layerId)?.setProperties(PropertyFactory.visibility(visibility))
+        }
+    }
+
+    private fun configureUi(mapLibreMap: MapLibreMap) {
+        mapLibreMap.uiSettings.isCompassEnabled = false
+        mapLibreMap.uiSettings.isLogoEnabled = false
+        mapLibreMap.uiSettings.isAttributionEnabled = false
+        applyMapGestureLock()
+        mapLibreMap.setMinZoomPreference(6.0)
+        mapLibreMap.setMaxZoomPreference(maximumUsableZoom())
+        mapLibreMap.setLatLngBoundsForCameraTarget(IRELAND_CAMERA_BOUNDS)
+    }
+
+    private fun setInitialCamera(mapLibreMap: MapLibreMap) {
+        mapLibreMap.cameraPosition = CameraPosition.Builder()
+            .target(LatLng(51.999471, -9.742687))
+            .zoom(12.0)
+            .build()
+    }
+
+    private fun loadInitialStyle(mapLibreMap: MapLibreMap) {
+        mapLibreMap.setStyle(Style.Builder().fromUri(mapStyleResolver.styleUriForLayer(selectedLayerName()))) {
+            refreshMapOverlaysAfterStyleLoad(mapLibreMap)
+            refreshOfflineRegionInventory()
+            startSnailTrailUpdatesIfAllowed()
+        }
+    }
+
+    private fun bindInteractions(mapLibreMap: MapLibreMap) {
+        mapLibreMap.setOnMarkerClickListener { marker ->
+            handleMarkerClick(marker)
+        }
+        mapLibreMap.addOnMapClickListener { coordinate ->
+            handleMapClick(coordinate)
+        }
+        mapLibreMap.addOnMapLongClickListener { coordinate ->
+            showMapPointActions(coordinate)
+            true
+        }
+        mapLibreMap.addOnCameraIdleListener {
+            handleMapCameraIdle()
+        }
+    }
+
+    private companion object {
+        private val IRISH_GRID_LAYER_IDS = listOf("irish-grid-1km", "irish-grid-10km", "irish-grid-labels")
+        private val IRELAND_CAMERA_BOUNDS: LatLngBounds = LatLngBounds.from(
+            55.70,
+            -5.20,
+            51.10,
+            -11.00,
+        )
+    }
+}

@@ -1,0 +1,61 @@
+{
+  "mapVersion": "2.0.0",
+  "sourcePackage": "OpenBareMap/ios/package/OpenBareMap.bundle (shared resources resolved by Android adapter)",
+  "manifestSHA256": "22dbf14f33319d518908583c310b4cacd238f5ff95818fdfc1e100bc1e2e7164",
+  "resourceChecksumListSHA256": "9498944fbc845687fff129ef8bf9cf63fe969a57c8099cb3536ca99833970a91",
+  "sourceStyleSHA256": "be29f6993e8d5cd1f79921bf828f0d1263aa4e349aff1cf1b154ec805d0206da",
+  "contourIntervalMetres": 20,
+  "allResourceChecksumsVerified": true,
+  "androidAdaptations": [
+    "Versioned asset cache keyed by package checksums",
+    "Style source metadata read from bundled databases",
+    "Local HTTP tile/font/sprite/townland paths",
+    "Chunked SQLite BLOB reads for dense vector tiles",
+    "Runtime bog sprite pixel ratio capped at 8 with logical dimensions preserved"
+  ],
+  "validation": {
+    "date": "2026-10-29",
+    "jvmUnitTestsPassed": 284,
+    "markerDeviceTestsPassed": 3,
+    "markerDeviceTestDate": "2026-10-28",
+    "samsungModel": "SM-A075F",
+    "currentBuildInstalled": true,
+    "displayedLegendMatchesPackage": true,
+    "scope": "Current resource integrity, build/unit tests and installation; dated marker tests are separate. Earlier tile-delivery integration tests are retained below and do not assert a rerun against this resource revision."
+  },
+  "historicalChecks": [
+    {
+      "mapVersion": "2.0.0",
+      "sourcePackage": "OpenBareMap/android/package/OpenBareMap",
+      "manifestSHA256": "83905ae15e1720feb193c0d302b40b4cccba276d43770ac1e24280967954eb5d",
+      "resourceChecksumListSHA256": "1de5c7214bee896e32f87230805fb8fb92fc800610ce77ee9cc47930547b8470",
+      "allResourceChecksumsVerified": true,
+      "androidAdaptations": [
+        "Versioned asset cache keyed by package checksums",
+        "Style source metadata read from bundled databases",
+        "Local HTTP tile/font/sprite/townland paths",
+        "Chunked SQLite BLOB reads for dense vector tiles",
+        "Runtime bog sprite pixel ratio capped at 8 with logical dimensions preserved"
+      ],
+      "validation": {
+        "date": "2026-10-27",
+        "jvmUnitTestsPassed": 282,
+        "samsungIntegrationTestsPassed": 12,
+        "samsungModel": "SM-A075F",
+        "androidAPI": 36,
+        "appInstalledWithoutClearingUserData": true,
+        "largestTileFullDeliveryVerified": true,
+        "mapScreenChecked": "Carrauntoohil at initial zoom 12; no new tile or sprite errors after final launch",
+        "scope": "Installation and map integration smoke check; field/performance acceptance not claimed"
+      },
+      "debugApk": {
+        "bytes": 2776788818,
+        "sha256": "585e2886514e1d051580468999cf04ce1d3f751c3051f7cb74eb57298e84a04a"
+      }
+    }
+  ],
+  "debugApk": {
+    "bytes": 1069958365,
+    "sha256": "95a7f7c44cf0b33a094760430169ff5657b69d958c635765b9f5fc28346ee598"
+  }
+}
