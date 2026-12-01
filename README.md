@@ -23,6 +23,7 @@ native permission screens, document picker, notifications, and system settings.
 - Worldwide online place search is active through Android's geocoder
 - Automatic, Irish Grid, British National Grid, ITM, Lat/Long, UTM and MGRS display and entry are implemented
 - Go To Coordinates works offline from the destination-pin control
+- Named GPX waypoint collections can be imported, persisted, filtered, managed and exported
 
 Ireland-specific hills, logging, trail starts, and weather remain only as
 non-visible bootstrap code while reusable components are separated.

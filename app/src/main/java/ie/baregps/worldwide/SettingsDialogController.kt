@@ -31,7 +31,7 @@ class SettingsDialogController(
                 isMapInteractionLocked = mapSettings.isInteractionLocked,
                 showsIrishGrid = mapSettings.showsIrishGrid,
                 onMapOrientationDescriptionView = onMapOrientationDescriptionView,
-                markerOptions = AppPalette.markerColorOptions().filter { it.id == "waypoints" },
+                markerOptions = AppPalette.markerColorOptions().filter { it.id in setOf("waypoints", "importedWaypoints") },
                 trackOptions = AppPalette.trackColorOptions(),
                 showsSnailTrail = mapSettings.showsSnailTrail,
                 selectedTrackRecordingDescription = appSelectionState.trackRecordingQuality.description,

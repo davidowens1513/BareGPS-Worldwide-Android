@@ -20,6 +20,7 @@ class FilesDialogBuilder(
         onSavedGpxFiles: () -> Unit,
         onSaveImportedGpx: () -> Unit,
         onClearImportedGpx: () -> Unit,
+        onWaypointCollections: () -> Unit,
         onWaypoints: () -> Unit,
     ) {
         parent.card {
@@ -34,6 +35,7 @@ class FilesDialogBuilder(
         }
         parent.card {
             heading("Waypoints")
+            actionLink("Waypoint Collections", onWaypointCollections)
             actionLink("My Waypoints", onWaypoints)
         }
     }

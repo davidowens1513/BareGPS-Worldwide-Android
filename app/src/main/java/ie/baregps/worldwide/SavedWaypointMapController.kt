@@ -11,16 +11,21 @@ class SavedWaypointMapController(
 ) {
     fun reload(
         map: MapLibreMap?,
-        waypoints: List<SavedWaypoint>,
-        markerColor: Int,
+        personalWaypoints: List<SavedWaypoint>,
+        importedWaypoints: List<SavedWaypoint>,
+        personalMarkerColor: Int,
+        importedMarkerColor: Int,
         subtitle: (SavedWaypoint) -> String,
     ) {
         val mapLibre = map ?: return
-        val icon = IconFactory.getInstance(context).fromBitmap(markerBitmapFactory.savedWaypoint(markerColor))
+        val personalIcon = IconFactory.getInstance(context).fromBitmap(markerBitmapFactory.savedWaypoint(personalMarkerColor))
+        val importedIcon = IconFactory.getInstance(context).fromBitmap(markerBitmapFactory.savedWaypoint(importedMarkerColor))
         markerLayerController.replaceSavedWaypointMarkers(
             map = mapLibre,
-            waypoints = waypoints,
-            icon = icon,
+            personalWaypoints = personalWaypoints,
+            importedWaypoints = importedWaypoints,
+            personalIcon = personalIcon,
+            importedIcon = importedIcon,
             subtitle = subtitle,
         )
     }

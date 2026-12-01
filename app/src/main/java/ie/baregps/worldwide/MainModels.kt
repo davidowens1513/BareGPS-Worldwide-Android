@@ -175,6 +175,12 @@ data class SavedWaypoint(
     val coordinate: LatLng get() = LatLng(latitude, longitude)
 }
 
+data class WaypointCollection(
+    val id: String,
+    val name: String,
+    val waypoints: List<SavedWaypoint>,
+)
+
 enum class SearchKind { Hill, Start, Place }
 
 data class IrelandPlace(

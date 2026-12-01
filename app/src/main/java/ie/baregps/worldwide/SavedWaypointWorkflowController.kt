@@ -11,6 +11,9 @@ class SavedWaypointWorkflowController(
     private val savedWaypointMapController: SavedWaypointMapController,
     private val map: () -> MapLibreMap?,
     private val waypointMarkerColor: () -> Int,
+    private val importedWaypointMarkerColor: () -> Int,
+    private val importedWaypoints: () -> List<SavedWaypoint>,
+    private val importedWaypointSubtitle: (SavedWaypoint) -> String,
     private val refreshWaypointsDialog: () -> Unit,
     private val startGoTo: (SavedWaypoint) -> Unit,
 ) {
@@ -51,9 +54,13 @@ class SavedWaypointWorkflowController(
     fun reloadMarkers() {
         savedWaypointMapController.reload(
             map = map(),
-            waypoints = savedWaypointStore.all(),
-            markerColor = waypointMarkerColor(),
-            subtitle = ::subtitle,
+            personalWaypoints = savedWaypointStore.all(),
+            importedWaypoints = importedWaypoints(),
+            personalMarkerColor = waypointMarkerColor(),
+            importedMarkerColor = importedWaypointMarkerColor(),
+            subtitle = { waypoint ->
+                if (savedWaypointStore.all().any { it.id == waypoint.id }) subtitle(waypoint) else importedWaypointSubtitle(waypoint)
+            },
         )
     }
 

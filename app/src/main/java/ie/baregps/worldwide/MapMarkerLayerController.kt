@@ -121,13 +121,15 @@ class MapMarkerLayerController {
 
     fun replaceSavedWaypointMarkers(
         map: MapLibreMap,
-        waypoints: List<SavedWaypoint>,
-        icon: Icon,
+        personalWaypoints: List<SavedWaypoint>,
+        importedWaypoints: List<SavedWaypoint>,
+        personalIcon: Icon,
+        importedIcon: Icon,
         subtitle: (SavedWaypoint) -> String,
     ) {
         savedWaypointMarkers.forEach { (_, marker) -> map.removeMarker(marker) }
         savedWaypointMarkers.clear()
-        waypoints.forEach { waypoint ->
+        (personalWaypoints.map { it to personalIcon } + importedWaypoints.map { it to importedIcon }).forEach { (waypoint, icon) ->
             val marker = map.addMarker(
                 MarkerOptions()
                     .position(waypoint.coordinate)

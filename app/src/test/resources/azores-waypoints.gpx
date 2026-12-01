@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="BareGPS Test" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata><name>Azores Test Points</name></metadata>
+  <wpt lat="37.73942" lon="-25.66867"><name>Ponta Delgada</name></wpt>
+  <wpt lat="37.78000" lon="-25.50000"><name>Sete Cidades</name></wpt>
+</gpx>

@@ -8,6 +8,7 @@ object AppPalette {
         MarkerColorOption("hills", "Hills"),
         MarkerColorOption("logged", "Logged Hills"),
         MarkerColorOption("waypoints", "Waypoints"),
+        MarkerColorOption("importedWaypoints", "Imported Waypoints"),
         MarkerColorOption("mvStartPoints", "MountainViews"),
         MarkerColorOption("coillteStartPoints", "Coillte"),
         MarkerColorOption("sportIrelandStartPoints", "Sport Ireland"),
@@ -25,6 +26,7 @@ object AppPalette {
         "hills" -> orange
         "logged" -> blue
         "waypoints" -> blue
+        "importedWaypoints" -> green
         "mvStartPoints" -> green
         "coillteStartPoints" -> Color.rgb(121, 85, 72)
         "sportIrelandStartPoints" -> Color.rgb(142, 68, 173)

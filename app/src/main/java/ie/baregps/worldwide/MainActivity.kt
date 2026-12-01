@@ -18,6 +18,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
@@ -149,6 +150,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var goToPointPill: GoToPointPillViews
     private var hiddenGoToPointPillKey: String? = null
     private var recenterWhenGpsFixArrives = false
+    private var importsWaypointCollection = false
     private lateinit var attributionLabel: TextView
     private val markerLayerController = MapMarkerLayerController()
     private val polylineLayerController = MapPolylineLayerController()
@@ -392,6 +394,7 @@ class MainActivity : ComponentActivity() {
     private val mapAttributionDialogBuilder by lazy { MapAttributionDialogBuilder(this, ::dp) }
     private val aboutDialogBuilder by lazy { AboutDialogBuilder(this, ::dp, ::dp, blue) }
     private val savedWaypointStore: SavedWaypointRepository by lazy { SavedWaypointStore(appPreferences) }
+    private val waypointCollectionStore by lazy { WaypointCollectionStore(appPreferences) }
     private val waypointDialogBuilder by lazy { WaypointDialogBuilder(this, ::dp, blue, panelDialogHost) }
     private val savedWaypointWorkflowController: SavedWaypointWorkflowController by lazy {
         SavedWaypointWorkflowController(
@@ -401,6 +404,9 @@ class MainActivity : ComponentActivity() {
             savedWaypointMapController = savedWaypointMapController,
             map = { map },
             waypointMarkerColor = { markerColor("waypoints") },
+            importedWaypointMarkerColor = { markerColor("importedWaypoints") },
+            importedWaypoints = waypointCollectionStore::visibleWaypoints,
+            importedWaypointSubtitle = { waypoint -> WorldwideCoordinates.reference(waypoint.latitude, waypoint.longitude, appPreferences).orEmpty() },
             refreshWaypointsDialog = { waypointsDialogController.refresh { latestPanelDialog = it } },
             startGoTo = ::startGoTo,
         )
@@ -916,7 +922,9 @@ class MainActivity : ComponentActivity() {
         }
     }
     private val gpxImportLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        uri?.let { importedGpxWorkflowController.importFromUri(it) }
+        val collectionImport = importsWaypointCollection
+        importsWaypointCollection = false
+        uri?.let { if (collectionImport) importWaypointCollection(it) else importedGpxWorkflowController.importFromUri(it) }
     }
 
     private val blue = Color.rgb(0, 122, 255)
@@ -993,7 +1001,8 @@ class MainActivity : ComponentActivity() {
             return true
         }
         markerLayerController.waypointFor(marker)?.let {
-            savedWaypointWorkflowController.showActions(it)
+            val collection = waypointCollectionStore.collectionForWaypoint(it.id)
+            if (collection == null) savedWaypointWorkflowController.showActions(it) else showCollectionWaypointActions(collection, it)
             return true
         }
         return false
@@ -1568,6 +1577,10 @@ class MainActivity : ComponentActivity() {
                 latestPanelDialog?.dismiss()
                 importedGpxWorkflowController.clear()
             },
+            onWaypointCollections = {
+                latestPanelDialog?.dismiss()
+                showWaypointCollections()
+            },
             onWaypoints = {
                 latestPanelDialog?.dismiss()
                 showWaypointsDialog()
@@ -1585,7 +1598,153 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun launchGpxImport() {
+        importsWaypointCollection = false
         gpxImportLauncher.launch(arrayOf("application/gpx+xml", "application/xml", "text/xml", "*/*"))
+    }
+
+    private fun launchWaypointCollectionImport() {
+        importsWaypointCollection = true
+        gpxImportLauncher.launch(arrayOf("application/gpx+xml", "application/xml", "text/xml", "*/*"))
+    }
+
+    private fun importWaypointCollection(uri: android.net.Uri) {
+        gpxImportManager.importFromUri(uri).onSuccess { result ->
+            if (result.imported.waypoints.isEmpty()) {
+                showAppDialog("No Waypoints Found", "Choose a GPX file containing waypoint entries.", emptyList())
+                return@onSuccess
+            }
+            promptText("Name Waypoint Collection", result.displayName, "Import") { name ->
+                val now = System.currentTimeMillis()
+                waypointCollectionStore.add(WaypointCollection(
+                    id = java.util.UUID.randomUUID().toString(),
+                    name = name.trim().ifBlank { result.displayName },
+                    waypoints = result.imported.waypoints.map { point ->
+                        SavedWaypoint(java.util.UUID.randomUUID().toString(), point.name, point.coordinate.latitude, point.coordinate.longitude, now)
+                    },
+                ))
+                reloadSavedWaypointMarkers()
+                showWaypointCollections()
+            }
+        }.onFailure { error ->
+            showAppDialog("GPX Import Failed", error.localizedMessage ?: "Unable to import selected file.", emptyList())
+        }
+    }
+
+    private fun showWaypointCollections() {
+        val collections = waypointCollectionStore.collections()
+        latestPanelDialog = panelDialogHost.showActionDialog(
+            title = "Waypoint Collections",
+            message = "Import GPX waypoints as a named collection. Display all collections or choose one.",
+            actions = listOf(
+                PanelDialogAction("Import Collection from GPX") { launchWaypointCollectionImport() },
+                PanelDialogAction(if (waypointCollectionStore.showsAll()) "Showing All Collections" else "Show All Collections") {
+                    waypointCollectionStore.showAll()
+                    reloadSavedWaypointMarkers()
+                },
+            ) + collections.map { collection ->
+                PanelDialogAction("${collection.name} (${collection.waypoints.size})") { showCollectionActions(collection) }
+            } + PanelDialogAction("Done", PanelDialogActionRole.Cancel) {},
+        )
+    }
+
+    private fun showCollectionActions(collection: WaypointCollection) {
+        latestPanelDialog = panelDialogHost.showActionDialog(
+            title = collection.name,
+            actions = listOf(
+                PanelDialogAction("View Waypoints") { showCollectionWaypoints(collection) },
+                PanelDialogAction("Export GPX") { exportWaypointCollection(collection) },
+                PanelDialogAction("Show This Collection") {
+                    waypointCollectionStore.showOnly(collection.id)
+                    reloadSavedWaypointMarkers()
+                    collection.waypoints.firstOrNull()?.let { map?.animateCamera(CameraUpdateFactory.newLatLngZoom(it.coordinate, 12.0)) }
+                },
+                PanelDialogAction("Rename") {
+                    promptText("Rename Collection", collection.name, "Save") { name ->
+                        if (name.isNotBlank()) waypointCollectionStore.rename(collection.id, name.trim())
+                        reloadSavedWaypointMarkers()
+                        showWaypointCollections()
+                    }
+                },
+                PanelDialogAction("Delete Collection", PanelDialogActionRole.Destructive) { confirmDeleteCollection(collection) },
+                PanelDialogAction("Cancel", PanelDialogActionRole.Cancel) {},
+            ),
+        )
+    }
+
+    private fun showCollectionWaypoints(collection: WaypointCollection) {
+        latestPanelDialog = panelDialogHost.showActionDialog(
+            title = collection.name,
+            message = if (collection.waypoints.isEmpty()) "No waypoints in this collection." else null,
+            actions = collection.waypoints.map { waypoint ->
+                PanelDialogAction(waypoint.name) { showCollectionWaypointActions(collection, waypoint) }
+            } + PanelDialogAction("Done", PanelDialogActionRole.Cancel) {},
+        )
+    }
+
+    private fun showCollectionWaypointActions(collection: WaypointCollection, waypoint: SavedWaypoint) {
+        val reference = WorldwideCoordinates.reference(waypoint.latitude, waypoint.longitude, appPreferences).orEmpty()
+        latestPanelDialog = panelDialogHost.showActionDialog(
+            title = waypoint.name,
+            message = listOf(collection.name, reference).filter(String::isNotBlank).joinToString("\n"),
+            actions = listOf(
+                PanelDialogAction("Go To") {
+                    startGoToTarget(GoToTarget(waypoint.name, reference, waypoint.coordinate)) {
+                        map?.animateCamera(CameraUpdateFactory.newLatLngZoom(waypoint.coordinate, 14.0))
+                    }
+                },
+                PanelDialogAction("Rename") {
+                    promptText("Rename Waypoint", waypoint.name, "Save") { name ->
+                        if (name.isNotBlank()) waypointCollectionStore.updateWaypoint(collection.id, waypoint.copy(name = name.trim()))
+                        reloadSavedWaypointMarkers()
+                        showCollectionWaypoints(waypointCollectionStore.collections().first { it.id == collection.id })
+                    }
+                },
+                PanelDialogAction("Delete", PanelDialogActionRole.Destructive) {
+                    waypointCollectionStore.deleteWaypoint(collection.id, waypoint.id)
+                    reloadSavedWaypointMarkers()
+                    waypointCollectionStore.collections().firstOrNull { it.id == collection.id }?.let(::showCollectionWaypoints)
+                },
+                PanelDialogAction("Manage Collection") { showCollectionActions(collection) },
+                PanelDialogAction("Cancel", PanelDialogActionRole.Cancel) {},
+            ),
+        )
+    }
+
+    private fun confirmDeleteCollection(collection: WaypointCollection) {
+        latestPanelDialog = panelDialogHost.showActionDialog(
+            title = "Delete ${collection.name}?",
+            message = "Remove this collection from the app? The original GPX file is kept.",
+            actions = listOf(
+                PanelDialogAction("Delete", PanelDialogActionRole.Destructive) {
+                    waypointCollectionStore.delete(collection.id)
+                    reloadSavedWaypointMarkers()
+                    showWaypointCollections()
+                },
+                PanelDialogAction("Cancel", PanelDialogActionRole.Cancel) {},
+            ),
+        )
+    }
+
+    private fun exportWaypointCollection(collection: WaypointCollection) {
+        val directory = File(getExternalFilesDir(null), "Exports").apply { mkdirs() }
+        val file = File(directory, "Waypoints-${collection.id}.gpx")
+        val imported = GpxImport(
+            waypoints = collection.waypoints.map { GpxWaypoint(it.name, it.coordinate) },
+            trackSegments = emptyList(),
+            encounteredContent = true,
+        )
+        file.writeText(GpxAndroidAdapter.importedXml(imported, collection.name))
+        exportSharer.shareExistingFile(file, "application/gpx+xml", "Could not export this waypoint collection.")
+    }
+
+    private fun promptText(title: String, initial: String, confirmTitle: String, onConfirm: (String) -> Unit) {
+        val input = EditText(this).apply { setText(initial); selectAll(); setSingleLine(true) }
+        latestPanelDialog = panelDialogHost.showInputDialog(
+            title = title,
+            input = input,
+            primaryTitle = confirmTitle,
+            onPrimary = { onConfirm(input.text.toString()) },
+        )
     }
 
     private fun refreshGpxHandlingDialogIfOpen() {

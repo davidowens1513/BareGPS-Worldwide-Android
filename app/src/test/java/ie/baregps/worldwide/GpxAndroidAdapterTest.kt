@@ -7,6 +7,15 @@ import org.maplibre.android.geometry.LatLng
 
 class GpxAndroidAdapterTest {
     @Test
+    fun waypointCollectionFixtureImportsNamedPoints() {
+        val xml = requireNotNull(javaClass.getResource("/azores-waypoints.gpx")).readText()
+        val imported = GpxAndroidAdapter.parseImport(xml)
+
+        assertEquals(listOf("Ponta Delgada", "Sete Cidades"), imported.waypoints.map { it.name })
+        assertTrue(imported.trackSegments.isEmpty())
+    }
+
+    @Test
     fun importedXmlEscapesNamesAndWritesMultiPointSegments() {
         val xml = GpxAndroidAdapter.importedXml(
             imported = GpxImport(

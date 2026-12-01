@@ -56,6 +56,50 @@ class AppPreferences(private val preferences: SharedPreferences) {
         preferences.edit().putString(KEY_SAVED_WAYPOINTS, array.toString()).apply()
     }
 
+    fun loadWaypointCollections(): List<WaypointCollection> {
+        val raw = preferences.getString(KEY_WAYPOINT_COLLECTIONS, "[]").orEmpty()
+        return runCatching {
+            val array = JSONArray(raw)
+            buildList {
+                for (index in 0 until array.length()) {
+                    val item = array.getJSONObject(index)
+                    val points = item.optJSONArray("waypoints") ?: JSONArray()
+                    add(WaypointCollection(
+                        id = item.getString("id"),
+                        name = item.getString("name"),
+                        waypoints = buildList {
+                            for (pointIndex in 0 until points.length()) {
+                                val point = points.getJSONObject(pointIndex)
+                                add(SavedWaypoint(
+                                    id = point.getString("id"), name = point.getString("name"),
+                                    latitude = point.getDouble("latitude"), longitude = point.getDouble("longitude"),
+                                    createdAt = point.optLong("createdAt", 0L),
+                                ))
+                            }
+                        },
+                    ))
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    fun saveWaypointCollections(collections: List<WaypointCollection>) {
+        val array = JSONArray()
+        collections.forEach { collection ->
+            array.put(JSONObject().put("id", collection.id).put("name", collection.name).put("waypoints", JSONArray().apply {
+                collection.waypoints.forEach { point ->
+                    put(JSONObject().put("id", point.id).put("name", point.name).put("latitude", point.latitude).put("longitude", point.longitude).put("createdAt", point.createdAt))
+                }
+            }))
+        }
+        preferences.edit().putString(KEY_WAYPOINT_COLLECTIONS, array.toString()).apply()
+    }
+
+    fun loadSelectedWaypointCollectionId(): String? = preferences.getString(KEY_SELECTED_WAYPOINT_COLLECTION, null)
+    fun saveSelectedWaypointCollectionId(id: String?) { preferences.edit().putString(KEY_SELECTED_WAYPOINT_COLLECTION, id).apply() }
+    fun loadShowsAllWaypointCollections(): Boolean = preferences.getBoolean(KEY_SHOW_ALL_WAYPOINT_COLLECTIONS, true)
+    fun saveShowsAllWaypointCollections(value: Boolean) { preferences.edit().putBoolean(KEY_SHOW_ALL_WAYPOINT_COLLECTIONS, value).apply() }
+
     fun saveLoggedPeakIds(ids: Set<String>) {
         preferences.edit().putStringSet(KEY_LOGGED_PEAK_IDS, ids).apply()
     }
@@ -353,6 +397,9 @@ class AppPreferences(private val preferences: SharedPreferences) {
     private companion object {
         private const val KEY_SAVED_WAYPOINTS = "savedWaypoints"
         private const val KEY_COORDINATE_SYSTEM = "worldwideCoordinateSystem"
+        private const val KEY_WAYPOINT_COLLECTIONS = "worldwideWaypointCollections"
+        private const val KEY_SELECTED_WAYPOINT_COLLECTION = "worldwideSelectedWaypointCollection"
+        private const val KEY_SHOW_ALL_WAYPOINT_COLLECTIONS = "worldwideShowAllCollections"
         private const val KEY_LOGGED_PEAK_IDS = "loggedPeakIDs"
         private const val KEY_VISIBLE_START_PLACE_PROVIDERS = "visibleStartPlaceProviders"
         private const val KEY_SHOWS_SNAIL_TRAIL = "showsSnailTrail"
