@@ -84,7 +84,7 @@ class MapStatusOverlayController(
             label = status.label,
             lines = MapOverlayDisplay.statusLines(
                 hillCount = status.hillCount,
-                showHillCount = showHillCount,
+                showHillCount = false,
                 currentGridReference = status.currentGridReference,
                 indicatedGridReference = status.indicatedGridReference,
                 distanceToCentreText = status.distanceToCentreText,

@@ -483,16 +483,11 @@ class MainActivity : ComponentActivity() {
             recordingState = { recordingSession.state },
             hasTrackPoints = { recordingSession.hasTrackPoints },
             isMapGestureLockEnabled = { mapSettings.isGestureLockEnabled },
-            hasImportedGpx = importedGpxWorkflowController::hasImportOnMap,
             onGestureLock = ::toggleRecordingGestureLock,
-            onImportGpx = ::launchGpxImport,
-            onSavedGpxFiles = ::showSavedGpxFilesDialog,
-            onSaveImportedGpx = importedGpxWorkflowController::saveCurrentImport,
-            onClearImportedGpx = importedGpxWorkflowController::clear,
-            onWaypoints = ::showWaypointsDialog,
             onAbortRecording = ::confirmAbortRecordingFromDialog,
         )
     }
+    private val filesDialogBuilder by lazy { FilesDialogBuilder(this, ::dp, blue) }
     private val savedGpxDialogBuilder by lazy { SavedGpxDialogBuilder(this, ::dp, blue, panelDialogHost) }
     private val savedGpxFileWorkflowController by lazy {
         SavedGpxFileWorkflowController(
@@ -595,31 +590,15 @@ class MainActivity : ComponentActivity() {
             panelDialogHost = panelDialogHost,
             settingsDialogBuilder = settingsDialogBuilder,
             mapSettings = mapSettings,
-            nearestHundredState = nearestHundredState,
             appSelectionState = appSelectionState,
-            startPlaceFilterState = startPlaceFilterState,
-            startProviders = SETTINGS_START_PROVIDERS,
-            nearestHundredStatusText = ::nearestHundredStatusText,
-            visibleStartPlaceCount = startPlaceRouteQueryController::visibleStartPlaceCount,
-            recordingStatusText = ::recordingStatusText,
             onMapOrientationDescriptionView = { mapOrientationDescriptionView = it },
-            onNearestHundredStatusView = { nearestHundredStatusView = it },
-            onNearestHundredUnsetView = { nearestHundredUnsetView = it },
             addMapOrientationSegmented = { mapOrientationSegmented() },
             addMarkerColorRow = { groupTitle, option -> markerColorRow(groupTitle, option) },
-            addStartPlaceRouteLengthSegmented = { startPlaceRouteLengthSegmented() },
             addTrackRecordingQualitySegmented = { trackRecordingQualitySegmented() },
             onTrackRecordingDescriptionView = { trackRecordingDescriptionView = it },
             onMapInteractionLock = settingsWorkflowController::toggleMapInteractionLock,
-            onShowHillMarkers = settingsWorkflowController::toggleHillMarkersVisibility,
             onShowIrishGrid = settingsWorkflowController::toggleIrishGridVisibility,
-            onShowTownlands = settingsWorkflowController::toggleTownlandsVisibility,
-            onSetNearestFromCurrent = ::configureNearestHundredFromCurrentPosition,
-            onSetNearestFromMapCentre = ::configureNearestHundredFromMapCenter,
-            onSetNearestFromGridReference = ::promptNearestHundredGridReference,
-            onClearNearestHundred = ::confirmClearNearestHundredConfiguration,
             onShowSnailTrail = settingsWorkflowController::toggleSnailTrailVisibility,
-            onToggleStartProvider = settingsWorkflowController::toggleStartProviderVisibility,
             onOpenBareMapDownloads = ::showOpenBareMapDownloads,
             onShown = { latestPanelDialog = it },
         )
@@ -1038,7 +1017,7 @@ class MainActivity : ComponentActivity() {
     private fun addPeakMarkers(mapLibreMap: MapLibreMap) {
         mapDataMarkerRenderer.replacePeakMarkers(
             map = mapLibreMap,
-            peaks = filteredPeaks(),
+            peaks = emptyList(),
             loggedPeakIds = loggedPeakState.ids,
             selectedPeakId = calloutSelectionController.selectedPeakId,
             showsHillMarkers = mapSettings.showsHillMarkers,
@@ -1050,7 +1029,7 @@ class MainActivity : ComponentActivity() {
     private fun addStartMarkers(mapLibreMap: MapLibreMap) {
         mapDataMarkerRenderer.replaceStartMarkers(
             map = mapLibreMap,
-            starts = data.startPlaces.filter { startPlaceFilterState.isProviderVisible(it.provider) && startPlaceRouteQueryController.startPlacePassesRouteLengthFilter(it) },
+            starts = emptyList(),
             selectedStartPlaceKey = calloutSelectionController.selectedStartPlaceKey,
             providerColor = ::providerColor,
             selectionKey = ::startPlaceSelectionKey,
@@ -1089,11 +1068,9 @@ class MainActivity : ComponentActivity() {
         val actions = listOf(
             RailIcon.Question to { showAboutDialog() },
             RailIcon.Gear to { showSettingsDialog() },
-            RailIcon.Filter to { showFiltersDialog() },
-            RailIcon.Records to { showLogRegisterDialog() },
+            RailIcon.Folder to { showFilesDialog() },
             RailIcon.Drive to { showCachingDialog() },
             RailIcon.Play to { showGpxDialog() },
-            RailIcon.Weather to { showWeatherDialog() },
             RailIcon.Layers to { showLayerDialog() },
             RailIcon.North to { reorientMapNorthUp() },
             RailIcon.Scope to { requestRecenterOnCurrentLocation() },
@@ -1102,7 +1079,6 @@ class MainActivity : ComponentActivity() {
         updateNorthUpButtonState()
         updateRecordingRailButtonState()
         updateCacheRailButtonState()
-        updateFilterRailButtonState()
     }
 
     private fun addRecordingStrip(root: FrameLayout) {
@@ -1567,6 +1543,33 @@ class MainActivity : ComponentActivity() {
                 startGpsReadinessUpdatesIfNeeded()
             },
             onDismiss = ::stopGpsReadinessUpdates,
+        )
+    }
+
+    private fun showFilesDialog() = showPanelDialog("Files") {
+        filesDialogBuilder.build(
+            parent = this,
+            hasImportedGpx = importedGpxWorkflowController.hasImportOnMap(),
+            onImportGpx = {
+                latestPanelDialog?.dismiss()
+                launchGpxImport()
+            },
+            onSavedGpxFiles = {
+                latestPanelDialog?.dismiss()
+                showSavedGpxFilesDialog()
+            },
+            onSaveImportedGpx = {
+                latestPanelDialog?.dismiss()
+                importedGpxWorkflowController.saveCurrentImport()
+            },
+            onClearImportedGpx = {
+                latestPanelDialog?.dismiss()
+                importedGpxWorkflowController.clear()
+            },
+            onWaypoints = {
+                latestPanelDialog?.dismiss()
+                showWaypointsDialog()
+            },
         )
     }
 

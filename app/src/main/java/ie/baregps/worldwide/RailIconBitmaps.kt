@@ -71,6 +71,18 @@ object RailIconBitmaps {
                 canvas.drawPath(gear, paint)
                 oval(w * 0.39f, w * 0.39f, w * 0.61f, w * 0.61f)
             }
+            RailIcon.Folder -> {
+                val folder = Path().apply {
+                    moveTo(w * 0.16f, w * 0.30f)
+                    lineTo(w * 0.42f, w * 0.30f)
+                    lineTo(w * 0.50f, w * 0.40f)
+                    lineTo(w * 0.84f, w * 0.40f)
+                    lineTo(w * 0.84f, w * 0.76f)
+                    lineTo(w * 0.16f, w * 0.76f)
+                    close()
+                }
+                canvas.drawPath(folder, paint)
+            }
             RailIcon.Filter -> {
                 oval(w * 0.13f, w * 0.13f, w * 0.87f, w * 0.87f)
                 line(w * 0.30f, w * 0.38f, w * 0.70f, w * 0.38f)

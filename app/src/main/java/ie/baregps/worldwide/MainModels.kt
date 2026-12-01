@@ -48,6 +48,7 @@ enum class RailIcon {
     Search,
     Question,
     Gear,
+    Folder,
     Filter,
     Records,
     Drive,

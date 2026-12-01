@@ -14,13 +14,7 @@ class GpxHandlingDialogController(
     private val recordingState: () -> RecordingState,
     private val hasTrackPoints: () -> Boolean,
     private val isMapGestureLockEnabled: () -> Boolean,
-    private val hasImportedGpx: () -> Boolean,
     private val onGestureLock: () -> Unit,
-    private val onImportGpx: () -> Unit,
-    private val onSavedGpxFiles: () -> Unit,
-    private val onSaveImportedGpx: () -> Unit,
-    private val onClearImportedGpx: () -> Unit,
-    private val onWaypoints: () -> Unit,
     private val onAbortRecording: () -> Unit,
 ) {
     private var dialog: AlertDialog? = null
@@ -44,13 +38,7 @@ class GpxHandlingDialogController(
                 recordingActions = recordingActions(),
                 showRecordingMetrics = showRecordingMetrics(),
                 isMapGestureLockEnabled = isMapGestureLockEnabled(),
-                hasImportedGpx = hasImportedGpx(),
                 onGestureLock = onGestureLock,
-                onImportGpx = onImportGpx,
-                onSavedGpxFiles = onSavedGpxFiles,
-                onSaveImportedGpx = onSaveImportedGpx,
-                onClearImportedGpx = onClearImportedGpx,
-                onWaypoints = onWaypoints,
             )
         }.also { shownDialog ->
             onShown(shownDialog)
@@ -88,6 +76,5 @@ class GpxHandlingDialogController(
         gpxDialogBuilder.updateStatus(recordingStatusPresentation())
         updateControls()
         gpxHandlingDialogBuilder.updateMetricsVisibility(showRecordingMetrics())
-        gpxHandlingDialogBuilder.updateImportedActionsVisibility(hasImportedGpx())
     }
 }

@@ -4,12 +4,10 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.view.Gravity
-import android.view.View
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.TextView
 import androidx.core.view.setPadding
-import ie.baregps.worldwide.data.StartPlaceProvider
 
 class SettingsDialogBuilder(
     private val context: Context,
@@ -22,44 +20,21 @@ class SettingsDialogBuilder(
         parent: LinearLayout,
         selectedMapOrientationDescription: String,
         isMapInteractionLocked: Boolean,
-        showsHillMarkers: Boolean,
         showsIrishGrid: Boolean,
-        showsTownlands: Boolean,
         onMapOrientationDescriptionView: (TextView) -> Unit,
-        nearestHundredStatusText: String,
-        hasNearestHundredConfiguration: Boolean,
-        onNearestHundredStatusView: (TextView) -> Unit,
-        onNearestHundredUnsetView: (TextView) -> Unit,
         markerOptions: List<MarkerColorOption>,
         trackOptions: List<MarkerColorOption>,
         showsSnailTrail: Boolean,
-        startProviders: List<StartPlaceProvider>,
-        visibleStartProviders: Set<StartPlaceProvider>,
-        visibleStartPlaceCount: (StartPlaceProvider) -> Int,
-        recordingStatusText: String,
         selectedTrackRecordingDescription: String,
         onTrackRecordingDescriptionView: (TextView) -> Unit,
         addMapOrientationSegmented: LinearLayout.() -> Unit,
         addMarkerColorRow: LinearLayout.(String, MarkerColorOption) -> Unit,
-        addStartPlaceRouteLengthSegmented: LinearLayout.() -> Unit,
         addTrackRecordingQualitySegmented: LinearLayout.() -> Unit,
         onMapInteractionLock: () -> Unit,
-        onShowHillMarkers: () -> Unit,
         onShowIrishGrid: () -> Unit,
-        onShowTownlands: () -> Unit,
-        onSetNearestFromCurrent: () -> Unit,
-        onSetNearestFromMapCentre: () -> Unit,
-        onSetNearestFromGridReference: () -> Unit,
-        onClearNearestHundred: () -> Unit,
         onShowSnailTrail: () -> Unit,
-        onToggleStartProvider: (StartPlaceProvider) -> Unit,
         onOpenBareMapDownloads: () -> Unit,
     ) {
-        parent.card {
-            heading("OpenBareMap")
-            sectionText("Download hiking maps for offline use. Downloads use Wi-Fi by default and continue after this dialog is closed.")
-            actionLink("OpenBareMap Downloads", onOpenBareMapDownloads)
-        }
         parent.card {
             heading("Map Orientation")
             sectionText("Choose whether the map stays north-up or follows the phone heading.")
@@ -72,36 +47,16 @@ class SettingsDialogBuilder(
             checkboxRow("Map interaction lock", isMapInteractionLocked, onClick = onMapInteractionLock)
         }
         parent.card {
-            heading("Map Detail")
-            sectionText("Control whether map detail markers are shown.")
-            checkboxRow("Show Hill Markers", showsHillMarkers, onClick = onShowHillMarkers)
+            heading("OpenBareMap")
+            sectionText("Download hiking maps for offline use. Downloads use Wi-Fi by default and continue after this dialog is closed.")
+            actionLink("Manage OpenBareMap", onOpenBareMapDownloads)
             checkboxRow("Show Grid Lines", showsIrishGrid, onClick = onShowIrishGrid)
-            checkboxRow("Show Townlands", showsTownlands, onClick = onShowTownlands)
         }
         parent.card {
-            heading("Nearest 100")
-            sectionText("Generates a hill list from the nearest 100 hills to the chosen location.")
-            statusBox(
-                text = nearestHundredStatusText,
-                color = if (hasNearestHundredConfiguration) Color.rgb(30, 126, 52) else Color.rgb(190, 36, 32),
-                onCreated = onNearestHundredStatusView,
-            )
-            actionLink("Set from Current Position", onSetNearestFromCurrent)
-            actionLink("Set from Map Centre", onSetNearestFromMapCentre)
-            actionLink("Set from Grid Reference", onSetNearestFromGridReference)
-            destructiveActionLink("Unset Nearest 100", onClearNearestHundred).apply {
-                visibility = if (hasNearestHundredConfiguration) View.VISIBLE else View.GONE
-                onNearestHundredUnsetView(this)
-            }
-        }
-        parent.card {
-            heading("Colours")
-            smallHeading("Markers")
-            markerOptions.take(3).forEach { option -> addMarkerColorRow("Markers", option) }
-            smallHeading("Start Points")
-            markerOptions.drop(3).forEach { option -> addMarkerColorRow("Start Points", option) }
-            smallHeading("Tracks")
-            trackOptions.forEach { option -> addMarkerColorRow("Tracks", option) }
+            heading("Track Recording")
+            sectionText("Choose how frequently GPX recording points are sampled.")
+            addTrackRecordingQualitySegmented()
+            onTrackRecordingDescriptionView(sectionText(selectedTrackRecordingDescription))
         }
         parent.card {
             heading("Snail Trail")
@@ -109,27 +64,11 @@ class SettingsDialogBuilder(
             checkboxRow("Show Snail Trail", showsSnailTrail, onClick = onShowSnailTrail)
         }
         parent.card {
-            heading("Visible Start Places")
-            sectionText("Control which start-place datasets are shown on the map.")
-            startProviders.forEach { provider ->
-                checkboxRow(
-                    text = "${provider.title}  (${visibleStartPlaceCount(provider)})",
-                    checked = provider in visibleStartProviders,
-                    verticalPaddingDp = 1,
-                    selectorSizeDp = 36,
-                ) {
-                    onToggleStartProvider(provider)
-                }
-            }
-            smallHeading("Provider Routes (Exclude routes below)")
-            addStartPlaceRouteLengthSegmented()
-        }
-        parent.card {
-            heading("Recording Quality")
-            sectionText("Choose how frequently GPX recording points are sampled.")
-            smallHeading("Track Recording")
-            addTrackRecordingQualitySegmented()
-            onTrackRecordingDescriptionView(sectionText(selectedTrackRecordingDescription))
+            heading("Colours")
+            smallHeading("Markers")
+            markerOptions.forEach { option -> addMarkerColorRow("Markers", option) }
+            smallHeading("Tracks")
+            trackOptions.forEach { option -> addMarkerColorRow("Tracks", option) }
         }
     }
 
@@ -168,21 +107,6 @@ class SettingsDialogBuilder(
 
     private fun LinearLayout.sectionText(text: String): TextView {
         return dialogTextBuilder.sectionText(this, text)
-    }
-
-    private fun LinearLayout.statusBox(text: String, color: Int, onCreated: (TextView) -> Unit) {
-        val statusView = TextView(context).apply {
-            this.text = text
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(color)
-            gravity = Gravity.CENTER
-            background = AppDrawables.borderRect(Color.WHITE, Color.rgb(218, 218, 224), 1f, dp(9).toFloat())
-            setPadding(dp(10), dp(9), dp(10), dp(9))
-        }
-        onCreated(statusView)
-        addView(statusView, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        (statusView.layoutParams as LinearLayout.LayoutParams).setMargins(0, dp(8), 0, dp(8))
     }
 
     private fun LinearLayout.checkboxRow(
@@ -229,20 +153,6 @@ class SettingsDialogBuilder(
             setPadding(0, dp(12), 0, dp(12))
             setOnClickListener { onClick() }
         })
-    }
-
-    private fun LinearLayout.destructiveActionLink(text: String, onClick: () -> Unit): TextView {
-        val link = TextView(context).apply {
-            this.text = text
-            textSize = 16f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(218, 55, 48))
-            gravity = Gravity.CENTER
-            setPadding(0, dp(12), 0, dp(12))
-            setOnClickListener { onClick() }
-        }
-        addView(link)
-        return link
     }
 
     private fun LinearLayout.blueButton(text: String, onClick: () -> Unit) {

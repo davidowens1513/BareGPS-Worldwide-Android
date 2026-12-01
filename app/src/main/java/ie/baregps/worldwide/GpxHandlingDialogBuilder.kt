@@ -18,8 +18,6 @@ class GpxHandlingDialogBuilder(
 ) {
     private val dialogTextBuilder = DialogTextBuilder(context, dp)
     private var metricsCard: LinearLayout? = null
-    private var saveImportedLink: TextView? = null
-    private var clearImportedLink: TextView? = null
 
     fun build(
         parent: LinearLayout,
@@ -28,17 +26,9 @@ class GpxHandlingDialogBuilder(
         recordingActions: List<RecordingAction>,
         showRecordingMetrics: Boolean,
         isMapGestureLockEnabled: Boolean,
-        hasImportedGpx: Boolean,
         onGestureLock: () -> Unit,
-        onImportGpx: () -> Unit,
-        onSavedGpxFiles: () -> Unit,
-        onSaveImportedGpx: () -> Unit,
-        onClearImportedGpx: () -> Unit,
-        onWaypoints: () -> Unit,
     ) {
         metricsCard = null
-        saveImportedLink = null
-        clearImportedLink = null
         parent.card {
             heading("Recording Status")
             gpxDialogBuilder.addStatus(this, recordingStatusPresentation)
@@ -60,27 +50,12 @@ class GpxHandlingDialogBuilder(
                 onClick = onGestureLock,
             )
         }
-        parent.card {
-            heading("Files")
-            sectionText("Import tracks, reopen saved recordings, or clear the track currently shown on the map.")
-            actionLink("Import GPX File", onImportGpx)
-            actionLink("Saved GPX Files", onSavedGpxFiles)
-            saveImportedLink = actionLink("Save Imported GPX", onSaveImportedGpx)
-            clearImportedLink = actionLink("Clear Imported GPX", onClearImportedGpx)
-            updateImportedActionsVisibility(hasImportedGpx)
-            actionLink("Waypoints", onWaypoints)
-        }
     }
 
     fun updateMetricsVisibility(visible: Boolean) {
         metricsCard?.visibility = if (visible) View.VISIBLE else View.GONE
     }
 
-    fun updateImportedActionsVisibility(visible: Boolean) {
-        val visibility = if (visible) View.VISIBLE else View.GONE
-        saveImportedLink?.visibility = visibility
-        clearImportedLink?.visibility = visibility
-    }
 
     private fun LinearLayout.card(build: LinearLayout.() -> Unit): LinearLayout {
         val cardView = LinearLayout(context).apply {
@@ -105,9 +80,6 @@ class GpxHandlingDialogBuilder(
         })
     }
 
-    private fun LinearLayout.sectionText(text: String) {
-        dialogTextBuilder.sectionText(this, text)
-    }
 
     private fun LinearLayout.lockGestureRow(text: String, checked: Boolean, onClick: () -> Unit) {
         var checkedState = checked
@@ -138,17 +110,4 @@ class GpxHandlingDialogBuilder(
         addView(row, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
     }
 
-    private fun LinearLayout.actionLink(text: String, onClick: () -> Unit): TextView {
-        val link = TextView(context).apply {
-            this.text = text
-            textSize = 16f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(blue)
-            gravity = Gravity.CENTER
-            setPadding(0, dp(12), 0, dp(12))
-            setOnClickListener { onClick() }
-        }
-        addView(link)
-        return link
-    }
 }
