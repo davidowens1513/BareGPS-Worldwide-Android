@@ -981,11 +981,7 @@ class MainActivity : ComponentActivity() {
             if (mapChromeReady && windowFocused && !splashDismissalScheduled) {
                 splashDismissalScheduled = true
                 worldwideSplash.postDelayed({
-                    worldwideSplash.animate()
-                        .alpha(0f)
-                        .setDuration(140L)
-                        .withEndAction { root.removeView(worldwideSplash) }
-                        .start()
+                    root.removeView(worldwideSplash)
                 }, 900L)
             }
         }
