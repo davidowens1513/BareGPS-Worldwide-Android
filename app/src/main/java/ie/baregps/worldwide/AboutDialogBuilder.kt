@@ -56,14 +56,11 @@ class AboutDialogBuilder(
     fun build(parent: LinearLayout) {
         val overview = AboutContent.overview
         parent.aboutPlainSection(overview.title, overview.paragraphs)
-        AboutContent.postMenuSections.firstOrNull()?.let { section ->
-            parent.aboutSection(section.title, section.paragraphs)
-        }
         val features = AboutContent.features
         parent.aboutSection(features.title, features.paragraphs)
         parent.aboutRecordingSection()
         parent.aboutMenusSection()
-        AboutContent.postMenuSections.drop(1).forEach { section ->
+        AboutContent.postMenuSections.forEach { section ->
             parent.aboutSection(section)
         }
     }

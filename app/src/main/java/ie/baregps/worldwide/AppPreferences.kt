@@ -131,6 +131,17 @@ class AppPreferences(private val preferences: SharedPreferences) {
         preferences.edit().putBoolean(KEY_SHOWS_IRISH_GRID, value).apply()
     }
 
+    fun loadVisibleOpenBareMapDetails(): Set<OpenBareMapDetail> {
+        val defaults = OpenBareMapDetail.defaultVisible.map(OpenBareMapDetail::rawValue).toSet()
+        return preferences.getStringSet(KEY_VISIBLE_OPENBAREMAP_DETAILS, defaults).orEmpty()
+            .mapNotNull(OpenBareMapDetail::fromRaw)
+            .toSet()
+    }
+
+    fun saveVisibleOpenBareMapDetails(details: Set<OpenBareMapDetail>) {
+        preferences.edit().putStringSet(KEY_VISIBLE_OPENBAREMAP_DETAILS, details.map(OpenBareMapDetail::rawValue).toSet()).apply()
+    }
+
     fun loadShowsTownlands(): Boolean = preferences.getBoolean(KEY_SHOWS_TOWNLANDS, true)
 
     fun saveShowsTownlands(value: Boolean) {
@@ -404,6 +415,7 @@ class AppPreferences(private val preferences: SharedPreferences) {
         private const val KEY_VISIBLE_START_PLACE_PROVIDERS = "visibleStartPlaceProviders"
         private const val KEY_SHOWS_SNAIL_TRAIL = "showsSnailTrail"
         private const val KEY_SHOWS_IRISH_GRID = "showsIrishGrid"
+        private const val KEY_VISIBLE_OPENBAREMAP_DETAILS = "visibleOpenBareMapDetails"
         private const val KEY_SHOWS_TOWNLANDS = "showsTownlands"
         private const val KEY_MARKER_COLOR_PREFIX = "markerColor."
         private const val KEY_NEAREST_HUNDRED_CONFIGURATION = "nearestHundredConfiguration"

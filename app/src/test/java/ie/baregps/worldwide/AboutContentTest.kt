@@ -8,7 +8,7 @@ class AboutContentTest {
     @Test
     fun overviewStaysVisibleAsPlainSection() {
         assertEquals("Overview", AboutContent.overview.title)
-        assertEquals(3, AboutContent.overview.paragraphs.size)
+        assertEquals(4, AboutContent.overview.paragraphs.size)
     }
 
     @Test
@@ -29,7 +29,7 @@ class AboutContentTest {
     @Test
     fun recordingContentKeepsExpectedTitleAndParagraphs() {
         assertEquals("GPS Recording", AboutContent.recording.title)
-        assertEquals(2, AboutContent.recording.paragraphs.size)
+        assertEquals(3, AboutContent.recording.paragraphs.size)
     }
 
     @Test

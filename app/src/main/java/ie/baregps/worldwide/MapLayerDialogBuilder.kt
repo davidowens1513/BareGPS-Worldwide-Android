@@ -17,8 +17,17 @@ class MapLayerDialogBuilder(
     fun build(
         parent: LinearLayout,
         selectedLayerName: () -> String,
+        currentDescription: String,
+        openBareMapTitle: String,
         onSelected: (String) -> Unit,
     ) {
+        parent.addView(TextView(context).apply {
+            text = currentDescription
+            textSize = 13.5f
+            setTextColor(Color.rgb(80, 80, 86))
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(8), dp(12), dp(4))
+        })
         parent.card {
             var currentSelection = selectedLayerName()
             val rows = mutableMapOf<String, LinearLayout>()
@@ -37,6 +46,7 @@ class MapLayerDialogBuilder(
                         visibility = if (selected) View.VISIBLE else View.INVISIBLE
                     }
                     titleLabels[option]?.apply {
+                        text = MapLayerDisplay.title(option, openBareMapTitle)
                         typeface = Typeface.DEFAULT_BOLD
                         setTextColor(blue)
                     }
@@ -56,7 +66,7 @@ class MapLayerDialogBuilder(
                     }
                     checkLabels[option] = checkLabel
                     val titleLabel = TextView(context).apply {
-                        text = option
+                        text = MapLayerDisplay.title(option, openBareMapTitle)
                         textSize = 16f
                         typeface = Typeface.DEFAULT_BOLD
                         setTextColor(blue)

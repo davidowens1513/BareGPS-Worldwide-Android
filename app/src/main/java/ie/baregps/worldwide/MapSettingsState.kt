@@ -9,6 +9,7 @@ class MapSettingsState {
     var showsSnailTrail: Boolean = true
     var showsIrishGrid: Boolean = true
     var showsTownlands: Boolean = true
+    var visibleOpenBareMapDetails: Set<OpenBareMapDetail> = OpenBareMapDetail.defaultVisible
 
     fun load(preferences: AppPreferences, layerNameSanitizer: (String) -> String) {
         selectedLayerName = layerNameSanitizer(preferences.loadSelectedLayerName())
@@ -19,5 +20,6 @@ class MapSettingsState {
         showsSnailTrail = preferences.loadShowsSnailTrail()
         showsIrishGrid = preferences.loadShowsIrishGrid()
         showsTownlands = preferences.loadShowsTownlands()
+        visibleOpenBareMapDetails = preferences.loadVisibleOpenBareMapDetails()
     }
 }

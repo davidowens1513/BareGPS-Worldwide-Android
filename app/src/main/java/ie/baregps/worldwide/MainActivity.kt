@@ -114,6 +114,7 @@ class MainActivity : ComponentActivity() {
         MapOverlayRefreshController(
             map = { map },
             applyIrishGridVisibility = ::applyIrishGridVisibility,
+            applyOpenBareMapDetailVisibility = ::applyOpenBareMapDetailVisibility,
             addPeakMarkers = ::addPeakMarkers,
             addStartMarkers = ::addStartMarkers,
             reloadSavedWaypointMarkers = ::reloadSavedWaypointMarkers,
@@ -585,6 +586,7 @@ class MainActivity : ComponentActivity() {
             refreshStartMarkers = mapOverlayRefreshController::refreshStartMarkers,
             dismissActiveCallout = calloutWorkflowController::dismiss,
             applyIrishGridVisibility = ::applyIrishGridVisibility,
+            applyOpenBareMapDetailVisibility = ::applyOpenBareMapDetailVisibility,
             applySelectedLayer = ::applySelectedLayer,
             startSnailTrailUpdatesIfAllowed = ::startSnailTrailUpdatesIfAllowed,
             stopSnailTrailUpdates = ::stopSnailTrailUpdates,
@@ -609,6 +611,7 @@ class MainActivity : ComponentActivity() {
             onTrackRecordingDescriptionView = { trackRecordingDescriptionView = it },
             onMapInteractionLock = settingsWorkflowController::toggleMapInteractionLock,
             onShowIrishGrid = settingsWorkflowController::toggleIrishGridVisibility,
+            onOpenBareMapDetail = settingsWorkflowController::toggleOpenBareMapDetail,
             onShowSnailTrail = settingsWorkflowController::toggleSnailTrailVisibility,
             onOpenBareMapDownloads = ::showOpenBareMapDownloads,
             onChooseCoordinateSystem = ::showCoordinateSystemDialog,
@@ -1850,10 +1853,20 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showLayerDialog() {
+        val centre = map?.cameraPosition?.target
+        val coveringRegion = centre?.let { worldwideMapManager.regionCovering(it.latitude, it.longitude) }
+        val coveringTitle = coveringRegion?.title
+        val openBareMapTitle = MapLayerDisplay.openBareMapTitle(
+            hasInstalledRegions = worldwideMapManager.installedRegions().isNotEmpty(),
+            selectedLayerName = mapSettings.selectedLayerName,
+            coveringRegionTitle = coveringTitle,
+        )
         showPanelDialog("Map Layer") {
             mapLayerDialogBuilder.build(
                 parent = this,
                 selectedLayerName = { mapSettings.selectedLayerName },
+                currentDescription = MapLayerDisplay.currentDescription(mapSettings.selectedLayerName, coveringTitle),
+                openBareMapTitle = openBareMapTitle,
                 onSelected = { option ->
                     mapSettings.selectedLayerName = option
                     appPreferences.saveSelectedLayerName(mapSettings.selectedLayerName)
@@ -2197,6 +2210,10 @@ class MainActivity : ComponentActivity() {
 
     private fun applyIrishGridVisibility() {
         mapWorkflowController.applyIrishGridVisibility()
+    }
+
+    private fun applyOpenBareMapDetailVisibility() {
+        mapWorkflowController.applyOpenBareMapDetailVisibility(mapSettings.visibleOpenBareMapDetails)
     }
 
     private fun classificationSections(): List<ClassificationSection> =

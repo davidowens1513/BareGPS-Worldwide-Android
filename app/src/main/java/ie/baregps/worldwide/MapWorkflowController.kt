@@ -55,6 +55,19 @@ class MapWorkflowController(
         }
     }
 
+    fun applyOpenBareMapDetailVisibility(visibleDetails: Set<OpenBareMapDetail>) {
+        val style = map()?.style ?: return
+        OpenBareMapDetail.entries.forEach { detail ->
+            val visibility = if (detail in visibleDetails) Property.VISIBLE else Property.NONE
+            detail.layerIds.forEach { layerId ->
+                style.getLayer(layerId)?.setProperties(PropertyFactory.visibility(visibility))
+            }
+            style.layers
+                .filter { layer -> detail.layerPrefixes.any(layer.id::startsWith) }
+                .forEach { layer -> layer.setProperties(PropertyFactory.visibility(visibility)) }
+        }
+    }
+
     private fun configureUi(mapLibreMap: MapLibreMap) {
         mapLibreMap.uiSettings.isCompassEnabled = false
         mapLibreMap.uiSettings.isLogoEnabled = false

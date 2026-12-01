@@ -22,6 +22,7 @@ class SettingsDialogBuilder(
         selectedMapOrientationDescription: String,
         isMapInteractionLocked: Boolean,
         showsIrishGrid: Boolean,
+        visibleOpenBareMapDetails: Set<OpenBareMapDetail>,
         onMapOrientationDescriptionView: (TextView) -> Unit,
         markerOptions: List<MarkerColorOption>,
         trackOptions: List<MarkerColorOption>,
@@ -33,6 +34,7 @@ class SettingsDialogBuilder(
         addTrackRecordingQualitySegmented: LinearLayout.() -> Unit,
         onMapInteractionLock: () -> Unit,
         onShowIrishGrid: () -> Unit,
+        onOpenBareMapDetail: (OpenBareMapDetail) -> Unit,
         onShowSnailTrail: () -> Unit,
         onOpenBareMapDownloads: () -> Unit,
         onChooseCoordinateSystem: () -> Unit,
@@ -55,9 +57,13 @@ class SettingsDialogBuilder(
         }
         parent.card {
             heading("OpenBareMap")
-            sectionText("Download hiking maps for offline use. Downloads use Wi-Fi by default and continue after this dialog is closed.")
+            sectionText("Manage downloads, installation and updates of OpenBareMap, to allow use of the app while out of cellular or Wi-Fi coverage.")
             actionLink("Manage OpenBareMap", onOpenBareMapDownloads)
+            sectionText("Control detail shown on OpenBareMap. These settings do not affect OpenTopoMap, OpenStreetMap, or Satellite.")
             checkboxRow("Show Grid Lines", showsIrishGrid, onClick = onShowIrishGrid)
+            OpenBareMapDetail.entries.forEach { detail ->
+                checkboxRow(detail.title, detail in visibleOpenBareMapDetails) { onOpenBareMapDetail(detail) }
+            }
         }
         parent.card {
             heading("Track Recording")

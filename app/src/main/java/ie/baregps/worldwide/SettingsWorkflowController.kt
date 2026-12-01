@@ -12,6 +12,7 @@ class SettingsWorkflowController(
     private val refreshStartMarkers: () -> Unit,
     private val dismissActiveCallout: () -> Unit,
     private val applyIrishGridVisibility: () -> Unit,
+    private val applyOpenBareMapDetailVisibility: () -> Unit,
     private val applySelectedLayer: () -> Unit,
     private val startSnailTrailUpdatesIfAllowed: () -> Unit,
     private val stopSnailTrailUpdates: () -> Unit,
@@ -59,6 +60,14 @@ class SettingsWorkflowController(
         mapSettings.showsIrishGrid = !mapSettings.showsIrishGrid
         appPreferences.saveShowsIrishGrid(mapSettings.showsIrishGrid)
         applyIrishGridVisibility()
+    }
+
+    fun toggleOpenBareMapDetail(detail: OpenBareMapDetail) {
+        mapSettings.visibleOpenBareMapDetails = mapSettings.visibleOpenBareMapDetails.toMutableSet().apply {
+            if (!add(detail)) remove(detail)
+        }
+        appPreferences.saveVisibleOpenBareMapDetails(mapSettings.visibleOpenBareMapDetails)
+        applyOpenBareMapDetailVisibility()
     }
 
     fun toggleTownlandsVisibility() {

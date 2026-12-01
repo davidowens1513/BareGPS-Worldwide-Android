@@ -119,6 +119,7 @@ class RecordingForegroundService : Service() {
         if (stopService) {
             setRecordingActive(this, false)
             stopForeground(STOP_FOREGROUND_REMOVE)
+            getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
             stopSelf()
         }
     }
@@ -262,6 +263,7 @@ class RecordingForegroundService : Service() {
             activeRecordingFile(context).delete()
             recordingDiagnosticsFile(context).delete()
             setRecordingActive(context, false)
+            context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
         }
 
         fun markCurrentInstallSeen(context: Context) {

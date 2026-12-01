@@ -5,6 +5,7 @@ import org.maplibre.android.maps.MapLibreMap
 class MapOverlayRefreshController(
     private val map: () -> MapLibreMap?,
     private val applyIrishGridVisibility: () -> Unit,
+    private val applyOpenBareMapDetailVisibility: () -> Unit,
     private val addPeakMarkers: (MapLibreMap) -> Unit,
     private val addStartMarkers: (MapLibreMap) -> Unit,
     private val reloadSavedWaypointMarkers: () -> Unit,
@@ -20,6 +21,7 @@ class MapOverlayRefreshController(
 ) {
     fun refreshAfterStyleLoad(mapLibreMap: MapLibreMap) {
         applyIrishGridVisibility()
+        applyOpenBareMapDetailVisibility()
         addPeakMarkers(mapLibreMap)
         addStartMarkers(mapLibreMap)
         reloadSavedWaypointMarkers()
