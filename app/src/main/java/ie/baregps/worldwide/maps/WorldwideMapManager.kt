@@ -8,11 +8,14 @@ import android.os.Handler
 import android.os.Looper
 import org.json.JSONObject
 import java.io.File
+import java.net.URI
+import javax.net.ssl.HttpsURLConnection
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 sealed interface WorldwideMapTransferState {
     data object Idle : WorldwideMapTransferState
+    data object Refreshing : WorldwideMapTransferState
     data class Downloading(val regionId: String, val progress: Double, val status: String) : WorldwideMapTransferState
     data class Installing(val regionId: String, val progress: Double) : WorldwideMapTransferState
     data class Complete(val regionId: String, val message: String) : WorldwideMapTransferState
@@ -29,7 +32,10 @@ class WorldwideMapManager(context: Context) {
     private val listeners = LinkedHashSet<(WorldwideMapTransferState) -> Unit>()
     private var monitoring = false
 
-    val regions: List<WorldwideMapRegion> = WorldwideMapCatalog.load(appContext.assets)
+    private val bundledRegions: List<WorldwideMapRegion> = WorldwideMapCatalog.load(appContext.assets)
+    private val catalogFile = File(appContext.filesDir, "worldwide_maps/catalogue.json")
+    var regions: List<WorldwideMapRegion> = loadSavedCatalog()
+        private set
     var state: WorldwideMapTransferState = WorldwideMapTransferState.Idle
         private set
 
@@ -88,7 +94,7 @@ class WorldwideMapManager(context: Context) {
     }
 
     fun download(region: WorldwideMapRegion) {
-        if (activeDownloadId() != null || installing.get()) return
+        if (activeDownloadId() != null || installing.get() || state is WorldwideMapTransferState.Refreshing) return
         val storage = appContext.filesDir
         val required = region.bytes * 3 + 100_000_000L
         if (storage.usableSpace <= required) {
@@ -118,6 +124,27 @@ class WorldwideMapManager(context: Context) {
             .apply()
         update(WorldwideMapTransferState.Downloading(region.id, 0.0, if (wiFiOnly) "Waiting for Wi-Fi" else "Starting download"))
         poll()
+    }
+
+    fun refreshCatalog() {
+        if (activeDownloadId() != null || installing.get() || state is WorldwideMapTransferState.Refreshing) return
+        update(WorldwideMapTransferState.Refreshing)
+        installer.execute {
+            try {
+                val updated = WorldwideMapCatalog.decodeRemote(
+                    fetchCatalog(WORLDWIDE_CATALOG_URL),
+                    fetchCatalog(APP_BUNDLE_CATALOG_URL),
+                )
+                val retained = regions.filter { existing ->
+                    isInstalled(existing) && updated.none { it.id == existing.id }
+                }
+                regions = (updated + retained).distinctBy(WorldwideMapRegion::id)
+                saveCatalog(regions)
+                handler.post { update(WorldwideMapTransferState.Complete("", "Map list updated — ${updated.size} regions available")) }
+            } catch (_: Exception) {
+                handler.post { update(WorldwideMapTransferState.Failed(null, "Could not update the online map list. The saved map list is still available.")) }
+            }
+        }
     }
 
     fun cancel() {
@@ -213,6 +240,53 @@ class WorldwideMapManager(context: Context) {
         return runCatching { File(JSONObject(text).getString("directory")) }.getOrNull()?.takeIf(File::isDirectory)
     }
 
+    private fun loadSavedCatalog(): List<WorldwideMapRegion> {
+        val saved = runCatching { WorldwideMapCatalog.decode(catalogFile.readText()) }.getOrNull().orEmpty()
+        if (saved.isEmpty()) return bundledRegions
+        val merged = bundledRegions.associateBy(WorldwideMapRegion::id).toMutableMap()
+        saved.forEach { region ->
+            val bundled = merged[region.id]
+            if (bundled == null || compareVersions(region.version, bundled.version) >= 0) merged[region.id] = region
+        }
+        return merged.values
+            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+    }
+
+    private fun compareVersions(left: String, right: String): Int {
+        val leftParts = left.split('.').map { it.toIntOrNull() ?: 0 }
+        val rightParts = right.split('.').map { it.toIntOrNull() ?: 0 }
+        for (index in 0 until maxOf(leftParts.size, rightParts.size)) {
+            val comparison = (leftParts.getOrElse(index) { 0 }).compareTo(rightParts.getOrElse(index) { 0 })
+            if (comparison != 0) return comparison
+        }
+        return 0
+    }
+
+    private fun saveCatalog(catalog: List<WorldwideMapRegion>) {
+        catalogFile.parentFile?.mkdirs()
+        val temporary = File(catalogFile.parentFile, "${catalogFile.name}.tmp")
+        temporary.writeText(WorldwideMapCatalog.encode(catalog))
+        check(temporary.renameTo(catalogFile)) { "Could not save catalogue" }
+    }
+
+    private fun fetchCatalog(url: String): String {
+        val uri = URI(url)
+        require(uri.scheme == "https" && uri.host == "downloads.appsbyonzy.dev") { "Unsafe catalogue URL" }
+        val connection = (uri.toURL().openConnection() as HttpsURLConnection).apply {
+            connectTimeout = 12_000
+            readTimeout = 20_000
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", "BareGPSWorldwideAndroid/2.0.1")
+        }
+        return try {
+            require(connection.responseCode == 200) { "Catalogue unavailable" }
+            require(connection.url.protocol == "https" && connection.url.host == "downloads.appsbyonzy.dev") { "Unsafe catalogue redirect" }
+            connection.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private fun installedSha(regionId: String): String? {
         val text = preferences.getString(installedKey(regionId), null) ?: return null
         return runCatching { JSONObject(text).getString("sha256") }.getOrNull()
@@ -250,5 +324,7 @@ class WorldwideMapManager(context: Context) {
         private const val KEY_DOWNLOAD_ID = "download_id"
         private const val KEY_DOWNLOAD_REGION = "download_region"
         private const val KEY_DOWNLOAD_PATH = "download_path"
+        private const val WORLDWIDE_CATALOG_URL = "https://downloads.appsbyonzy.dev/OpenBareMap/worldwide-catalog-v1.json"
+        private const val APP_BUNDLE_CATALOG_URL = "https://downloads.appsbyonzy.dev/OpenBareMap/app-bundles-v1/catalog.json"
     }
 }

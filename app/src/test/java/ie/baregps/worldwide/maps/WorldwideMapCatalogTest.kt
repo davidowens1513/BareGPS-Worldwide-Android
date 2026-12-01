@@ -88,4 +88,34 @@ class WorldwideMapCatalogTest {
 
         assertEquals("a-overlap", WorldwideMapSelection.regionAt(37.74, -25.67, listOf(later, earlier))?.id)
     }
+
+    @Test
+    fun `remote metadata is merged with authoritative Android package data`() {
+        val metadata = """{"schemaVersion":1,"regions":$azores}"""
+        val appBundles = """{
+          "format":"openbaremap-app-bundle-catalog-v1",
+          "mapVersions":{"azores":"2.0.2"},
+          "regions":{"azores":{"android":{
+            "bytes":80000000,
+            "sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "url":"https://downloads.appsbyonzy.dev/OpenBareMap/azores/2.0.2/app-bundles-v1/android/OpenBareMap-Azores-Android-Bundle.zip"
+          }}}
+        }""".trimIndent()
+
+        val updated = WorldwideMapCatalog.decodeRemote(metadata, appBundles).single()
+
+        assertEquals("2.0.2", updated.version)
+        assertEquals(80_000_000L, updated.bytes)
+        assertTrue("/android/" in updated.url)
+        assertEquals("Atlantic Islands", updated.group?.title)
+        assertTrue(updated.contains(37.74, -25.67))
+    }
+
+    @Test
+    fun `catalogue cache preserves coverage polygons`() {
+        val original = WorldwideMapCatalog.decode(azores)
+        val restored = WorldwideMapCatalog.decode(WorldwideMapCatalog.encode(original))
+
+        assertEquals(original, restored)
+    }
 }

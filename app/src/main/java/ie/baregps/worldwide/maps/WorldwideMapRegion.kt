@@ -76,6 +76,7 @@ data class WorldwideMapRegion(
         .put("sha256", sha256)
         .put("bytes", bytes)
         .put("bounds", JSONArray(bounds))
+        .also { json -> coveragePolygons?.let { json.put("coveragePolygons", JSONArray(it)) } }
         .also { json -> group?.let { json.put("group", JSONObject().put("id", it.id).put("title", it.title).put("order", it.order)) } }
 
     companion object {

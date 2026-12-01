@@ -27,6 +27,7 @@ class WorldwideMapDownloadsDialog(
     private lateinit var search: EditText
     private lateinit var downloadedOnly: CheckBox
     private lateinit var wiFiOnly: CheckBox
+    private lateinit var refreshButton: Button
     private val openGroups = linkedSetOf<String>()
     private val stateListener: (WorldwideMapTransferState) -> Unit = {
         if (::dialog.isInitialized && dialog.isShowing) rebuild()
@@ -56,6 +57,10 @@ class WorldwideMapDownloadsDialog(
             setTextColor(Color.DKGRAY)
             setPadding(dp(8), dp(4), dp(8), dp(6))
         }
+        refreshButton = Button(context).apply {
+            text = "Check for New Maps"
+            setOnClickListener { manager.refreshCatalog() }
+        }
         list = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         val filters = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -68,6 +73,7 @@ class WorldwideMapDownloadsDialog(
             setPadding(dp(12), dp(4), dp(12), 0)
             addView(search, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             addView(filters, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            addView(refreshButton, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             addView(status, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             addView(ScrollView(context).apply { addView(list) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         }
@@ -89,8 +95,10 @@ class WorldwideMapDownloadsDialog(
         if (!::list.isInitialized) return
         val state = manager.state
         wiFiOnly.isEnabled = state !is WorldwideMapTransferState.Downloading && state !is WorldwideMapTransferState.Installing
+        refreshButton.isEnabled = state !is WorldwideMapTransferState.Downloading && state !is WorldwideMapTransferState.Installing && state !is WorldwideMapTransferState.Refreshing
         status.text = when (state) {
             WorldwideMapTransferState.Idle -> ""
+            WorldwideMapTransferState.Refreshing -> "Checking for new maps…"
             is WorldwideMapTransferState.Downloading -> "${state.status} · ${(state.progress * 100).toInt()}%"
             is WorldwideMapTransferState.Installing -> "Checking and installing · ${(state.progress * 100).toInt()}%"
             is WorldwideMapTransferState.Complete -> state.message
@@ -162,7 +170,8 @@ class WorldwideMapDownloadsDialog(
                     installed || update -> "Manage"
                     else -> "Download"
                 }
-                isEnabled = active || installed || update || transfer !is WorldwideMapTransferState.Downloading && transfer !is WorldwideMapTransferState.Installing
+                isEnabled = transfer !is WorldwideMapTransferState.Refreshing &&
+                    (active || installed || update || transfer !is WorldwideMapTransferState.Downloading && transfer !is WorldwideMapTransferState.Installing)
                 setOnClickListener {
                     when {
                         active -> manager.cancel()

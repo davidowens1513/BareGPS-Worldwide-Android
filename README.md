@@ -17,7 +17,7 @@ native permission screens, document picker, notifications, and system settings.
 - App version target: `2.0.1` (`versionCode` 135)
 - Minimum Android version: Android 7.0 / API 24
 - Baseline MapLibre, GPX, waypoint, Go To, and recording code imported
-- Worldwide map catalogue includes all 136 current Android editions
+- Worldwide map catalogue includes all 136 current Android editions and can securely refresh package metadata from the production catalogues
 - Verified downloads, Wi-Fi-only default, installation, selection, and removal are wired into Settings
 - Installed OpenBareMap regions switch automatically as the map centre moves, with OpenTopoMap fallback outside downloaded coverage
 - Navigation, Files, recording and Settings surfaces follow Worldwide build 135
