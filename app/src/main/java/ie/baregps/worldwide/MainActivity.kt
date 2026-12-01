@@ -29,6 +29,9 @@ import ie.baregps.worldwide.data.Peak
 import ie.baregps.worldwide.data.StartPlace
 import ie.baregps.worldwide.data.StartPlaceProvider
 import ie.baregps.worldwide.core.bearingDegrees as coreBearingDegrees
+import ie.baregps.worldwide.core.GeoPoint
+import ie.baregps.worldwide.core.GridCoordinateFormatter
+import ie.baregps.worldwide.core.GridCoordinateSystem
 import ie.baregps.worldwide.maps.WorldwideMapDownloadsDialog
 import ie.baregps.worldwide.maps.WorldwideMapManager
 import ie.baregps.worldwide.maps.WorldwideMapRegion
@@ -424,13 +427,7 @@ class MainActivity : ComponentActivity() {
     }
     private val searchSuggestionRowBuilder by lazy { SearchSuggestionRowBuilder(this, ::dp, blue, orange, ::providerColor) }
     private val searchSuggestionProvider by lazy {
-        SearchSuggestionProvider(
-            filteredPeaks = ::filteredPeaks,
-            startPlaces = { data.startPlaces },
-            irelandPlaces = { irelandPlaces },
-            visibleStartPlaceProviders = { startPlaceFilterState.visibleProviders },
-            startPlacePassesRouteLengthFilter = startPlaceRouteQueryController::startPlacePassesRouteLengthFilter,
-        )
+        SearchSuggestionProvider(this)
     }
     private val searchChromeController by lazy {
         SearchChromeController(
@@ -440,10 +437,12 @@ class MainActivity : ComponentActivity() {
             borderRect = ::borderRect,
             roundedRect = ::roundedRect,
             searchIcon = { rightRailController.iconBitmap(RailIcon.Search, dp(28), blue) },
+            goToCoordinatesIcon = { rightRailController.iconBitmap(RailIcon.Pin, dp(28), blue) },
             rowBuilder = searchSuggestionRowBuilder,
-            suggestions = searchSuggestionProvider::suggestions,
+            search = searchSuggestionProvider::search,
             onSubmit = ::focusSearchResult,
             onSelected = ::selectSearchSuggestion,
+            onGoToCoordinates = ::showGoToCoordinatesDialog,
         )
     }
     private val searchSelectionController by lazy {
@@ -458,6 +457,7 @@ class MainActivity : ComponentActivity() {
         )
     }
     private val gpxDialogBuilder by lazy { GpxDialogBuilder(this, ::dp, blue, ::borderRect, panelDialogHost) }
+    private val goToCoordinatesDialogBuilder by lazy { GoToCoordinatesDialogBuilder(this, ::dp, blue) }
     private val importedGpxWorkflowController by lazy {
         ImportedGpxWorkflowController(
             gpxImportManager = gpxImportManager,
@@ -591,6 +591,7 @@ class MainActivity : ComponentActivity() {
             settingsDialogBuilder = settingsDialogBuilder,
             mapSettings = mapSettings,
             appSelectionState = appSelectionState,
+            selectedCoordinateSystemTitle = { WorldwideCoordinates.selectedTitle(appPreferences) },
             onMapOrientationDescriptionView = { mapOrientationDescriptionView = it },
             addMapOrientationSegmented = { mapOrientationSegmented() },
             addMarkerColorRow = { groupTitle, option -> markerColorRow(groupTitle, option) },
@@ -600,6 +601,7 @@ class MainActivity : ComponentActivity() {
             onShowIrishGrid = settingsWorkflowController::toggleIrishGridVisibility,
             onShowSnailTrail = settingsWorkflowController::toggleSnailTrailVisibility,
             onOpenBareMapDownloads = ::showOpenBareMapDownloads,
+            onChooseCoordinateSystem = ::showCoordinateSystemDialog,
             onShown = { latestPanelDialog = it },
         )
     }
@@ -1461,7 +1463,7 @@ class MainActivity : ComponentActivity() {
         MapPointDisplay.referenceText(
             latitude = coordinate.latitude,
             longitude = coordinate.longitude,
-            gridReferenceForCoordinate = ::irishGridReferenceForCoordinate,
+            gridReferenceForCoordinate = ::worldwideCoordinateReference,
         )
 
     private fun reloadSavedWaypointMarkers() =
@@ -1633,6 +1635,42 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showSettingsDialog() = settingsDialogController.show()
+
+    private fun showCoordinateSystemDialog() {
+        latestPanelDialog?.dismiss()
+        val selected = appPreferences.loadCoordinateSystem()
+        val choices = listOf<GridCoordinateSystem?>(null) + GridCoordinateSystem.entries
+        latestPanelDialog = panelDialogHost.showActionDialog(
+            title = "Coordinate Format",
+            message = "Automatic uses the local grid in Ireland and Britain, and latitude/longitude elsewhere.",
+            actions = choices.map { system ->
+                val title = system?.title ?: "Automatic"
+                PanelDialogAction(if (system == selected) "✓ $title" else title) {
+                    appPreferences.saveCoordinateSystem(system)
+                    updateCurrentGridRefOverlay()
+                    reloadSavedWaypointMarkers()
+                    showSettingsDialog()
+                }
+            },
+        )
+    }
+
+    private fun showGoToCoordinatesDialog() {
+        val centre = map?.cameraPosition?.target ?: LatLng(53.35, -6.26)
+        val initialSystem = appPreferences.loadCoordinateSystem()
+            ?: GridCoordinateFormatter.usageContext(GeoPoint(centre.latitude, centre.longitude)).preferredSystem
+        showPanelDialog("Go To Coordinates") {
+            goToCoordinatesDialogBuilder.build(this, initialSystem) { parsed ->
+                latestPanelDialog?.dismiss()
+                val coordinate = LatLng(parsed.coordinate.latitude, parsed.coordinate.longitude)
+                startGoToTarget(
+                    GoToTarget("Selected Coordinates", parsed.displayString, coordinate, showsMapMarker = true),
+                ) {
+                    map?.animateCamera(CameraUpdateFactory.newLatLngZoom(coordinate, 14.0.coerceAtMost(maximumUsableZoom)))
+                }
+            }
+        }
+    }
 
     private fun showLayerDialog() {
         showPanelDialog("Map Layer") {
@@ -1819,10 +1857,13 @@ class MainActivity : ComponentActivity() {
             hillCount = filteredPeaks().size,
             currentLocation = latestKnownLocation,
             indicatedCoordinate = map?.cameraPosition?.target,
-            gridReference = ::irishGridReferenceForCoordinate,
+            gridReference = ::worldwideCoordinateReference,
             distanceText = ::formattedDistance,
         )
     }
+
+    private fun worldwideCoordinateReference(latitude: Double, longitude: Double): String? =
+        WorldwideCoordinates.reference(latitude, longitude, appPreferences)
 
     private fun clampMapZoomIfNeeded() {
         val mapLibre = map ?: return
@@ -1845,11 +1886,13 @@ class MainActivity : ComponentActivity() {
         hillFilterEvaluator.filteredPeaks(hillFilterState)
 
     private fun focusSearchResult(rawQuery: String) {
-        val suggestion = searchSuggestionProvider.suggestions(rawQuery, limit = 1).firstOrNull()
-        if (suggestion != null) {
-            selectSearchSuggestion(suggestion)
-        } else {
-            showAppDialog("Search", "No result found", listOf("No hill, start place, or Irish place matched \"$rawQuery\"."))
+        searchSuggestionProvider.search(rawQuery, limit = 1) { suggestions, error ->
+            val suggestion = suggestions.firstOrNull()
+            when {
+                suggestion != null -> selectSearchSuggestion(suggestion)
+                error != null -> showAppDialog("Search", error, emptyList())
+                else -> showAppDialog("Search", "No places found", listOf("Try adding a country or nearby town."))
+            }
         }
     }
 
@@ -2059,6 +2102,7 @@ class MainActivity : ComponentActivity() {
         stopGpsReadinessUpdates()
         mapStyleResolver.stop()
         worldwideMapManager.close()
+        searchSuggestionProvider.close()
         mapView.onDestroy()
         super.onDestroy()
     }

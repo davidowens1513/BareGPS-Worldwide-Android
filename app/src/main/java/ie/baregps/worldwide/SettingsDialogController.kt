@@ -9,6 +9,7 @@ class SettingsDialogController(
     private val settingsDialogBuilder: SettingsDialogBuilder,
     private val mapSettings: MapSettingsState,
     private val appSelectionState: AppSelectionState,
+    private val selectedCoordinateSystemTitle: () -> String,
     private val onMapOrientationDescriptionView: (TextView) -> Unit,
     private val addMapOrientationSegmented: LinearLayout.() -> Unit,
     private val addMarkerColorRow: LinearLayout.(String, MarkerColorOption) -> Unit,
@@ -18,12 +19,14 @@ class SettingsDialogController(
     private val onShowIrishGrid: () -> Unit,
     private val onShowSnailTrail: () -> Unit,
     private val onOpenBareMapDownloads: () -> Unit,
+    private val onChooseCoordinateSystem: () -> Unit,
     private val onShown: (AlertDialog) -> Unit,
 ) {
     fun show() {
         val dialog = panelDialogHost.showPanelDialog("Settings") {
             settingsDialogBuilder.build(
                 parent = this,
+                selectedCoordinateSystemTitle = selectedCoordinateSystemTitle(),
                 selectedMapOrientationDescription = mapSettings.selectedOrientationMode.description,
                 isMapInteractionLocked = mapSettings.isInteractionLocked,
                 showsIrishGrid = mapSettings.showsIrishGrid,
@@ -40,6 +43,7 @@ class SettingsDialogController(
                 onShowIrishGrid = onShowIrishGrid,
                 onShowSnailTrail = onShowSnailTrail,
                 onOpenBareMapDownloads = onOpenBareMapDownloads,
+                onChooseCoordinateSystem = onChooseCoordinateSystem,
             )
         }
         onShown(dialog)

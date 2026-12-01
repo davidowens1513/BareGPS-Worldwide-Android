@@ -3,6 +3,8 @@ package ie.baregps.worldwide
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.Handler
+import android.os.Looper
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -23,14 +25,19 @@ class SearchChromeController(
     private val borderRect: (Int, Int, Float, Float) -> android.graphics.drawable.Drawable,
     private val roundedRect: (Int, Float) -> android.graphics.drawable.Drawable,
     private val searchIcon: () -> Bitmap,
+    private val goToCoordinatesIcon: () -> Bitmap,
     private val rowBuilder: SearchSuggestionRowBuilder,
-    private val suggestions: (String, Int) -> List<SearchSuggestion>,
+    private val search: (String, Int, (List<SearchSuggestion>, String?) -> Unit) -> Unit,
     private val onSubmit: (String) -> Unit,
     private val onSelected: (SearchSuggestion) -> Unit,
+    private val onGoToCoordinates: () -> Unit,
 ) {
     private lateinit var searchContainer: LinearLayout
     private lateinit var searchField: EditText
     private lateinit var searchSuggestionsPanel: LinearLayout
+    private val searchHandler = Handler(Looper.getMainLooper())
+    private var queryGeneration = 0
+    private var pendingSearch: Runnable? = null
 
     fun addTo(root: FrameLayout) {
         searchContainer = LinearLayout(context).apply {
@@ -41,7 +48,7 @@ class SearchChromeController(
             elevation = dp(3).toFloat()
         }
         searchField = EditText(context).apply {
-            hint = "Search"
+            hint = "Search worldwide places"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
             setSingleLine(true)
             textSize = 15f
@@ -76,6 +83,18 @@ class SearchChromeController(
             rightMargin = dp(16)
         })
 
+        root.addView(ImageView(context).apply {
+            setImageBitmap(goToCoordinatesIcon())
+            contentDescription = "Go To Coordinates"
+            background = borderRect(Color.argb(238, 255, 255, 255), Color.rgb(184, 184, 188), 1f, dp(22).toFloat())
+            elevation = dp(3).toFloat()
+            setPadding(dp(9))
+            setOnClickListener { onGoToCoordinates() }
+        }, FrameLayout.LayoutParams(dp(SearchChromeDisplay.COLLAPSED_WIDTH_DP), dp(SearchChromeDisplay.TOOL_HEIGHT_DP), Gravity.TOP or Gravity.END).apply {
+            topMargin = dp(124)
+            rightMargin = dp(16)
+        })
+
         searchSuggestionsPanel = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             visibility = View.GONE
@@ -84,7 +103,7 @@ class SearchChromeController(
             setPadding(dp(6), dp(6), dp(6), dp(6))
         }
         root.addView(searchSuggestionsPanel, FrameLayout.LayoutParams(dp(SearchChromeDisplay.EXPANDED_WIDTH_DP), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply {
-            topMargin = dp(122)
+            topMargin = dp(174)
             rightMargin = dp(16)
         })
     }
@@ -109,20 +128,32 @@ class SearchChromeController(
 
     fun updateSuggestions(rawQuery: String) {
         if (!::searchSuggestionsPanel.isInitialized) return
+        queryGeneration += 1
+        val generation = queryGeneration
+        pendingSearch?.let(searchHandler::removeCallbacks)
         searchSuggestionsPanel.removeAllViews()
-        val rows = suggestions(rawQuery, 8)
-        if (rows.isEmpty()) {
-            searchSuggestionsPanel.visibility = View.GONE
-            return
-        }
-        rows.forEach { suggestion ->
-            searchSuggestionsPanel.addView(
-                rowBuilder.row(suggestion, onSelected),
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(SearchChromeDisplay.SUGGESTION_ROW_HEIGHT_DP),
-            )
-        }
-        searchSuggestionsPanel.visibility = View.VISIBLE
+        searchSuggestionsPanel.visibility = View.GONE
+        val query = rawQuery.trim()
+        if (query.length < 2) return
+        pendingSearch = Runnable {
+            search(query, 12) { rows, error ->
+                if (generation != queryGeneration || searchField.text.toString().trim() != query) return@search
+                searchSuggestionsPanel.removeAllViews()
+                rows.forEach { suggestion ->
+                    searchSuggestionsPanel.addView(
+                        rowBuilder.row(suggestion, onSelected),
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        dp(SearchChromeDisplay.SUGGESTION_ROW_HEIGHT_DP),
+                    )
+                }
+                searchSuggestionsPanel.visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
+                searchField.hint = when {
+                    error != null -> "Search unavailable — check connection"
+                    rows.isEmpty() -> "No places found — try another search"
+                    else -> "Search worldwide places"
+                }
+            }
+        }.also { searchHandler.postDelayed(it, 350) }
     }
 
     fun isExpanded(): Boolean =

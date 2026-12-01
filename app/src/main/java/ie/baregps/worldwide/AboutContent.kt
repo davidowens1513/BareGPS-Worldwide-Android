@@ -13,6 +13,7 @@ object AboutContent {
     val features = AboutTextSection("Features", listOf(
         "Import, record, save, reopen and share GPX tracks; download OpenBareMap regions for offline use; cache visible online map areas; switch between north-up and heads-up orientation; customise waypoint and track colours; create and manage personal waypoints; and use Go To guidance for a waypoint or a long-pressed map location.",
         "Worldwide place search and optional online map layers require an internet connection. Downloaded OpenBareMap regions and saved GPX files remain available offline.",
+        "Grid Reference offers Automatic, Irish Grid, British National Grid, ITM, Lat/Long, UTM and MGRS. Go To Coordinates works without an internet connection.",
     ))
 
     val recording = AboutTextSection("GPS Recording", listOf(
@@ -22,6 +23,7 @@ object AboutContent {
 
     val menuItems = listOf(
         AboutMenuItem(RailIcon.Search, "Search", "Search worldwide places such as towns, villages and cities. Place search requires an internet connection."),
+        AboutMenuItem(RailIcon.Pin, "Go To Coordinates", "Enter a coordinate or grid reference, choose its format, and start Go To navigation without an internet connection."),
         AboutMenuItem(RailIcon.Question, "About", "Open app information, credits, safety notes and this menu guide."),
         AboutMenuItem(RailIcon.Gear, "Settings", "Manage map orientation and interaction, OpenBareMap downloads, recording quality, snail trail and colours."),
         AboutMenuItem(RailIcon.Folder, "Files", "Import GPX tracks, reopen saved files, manage the displayed GPX and open My Waypoints."),

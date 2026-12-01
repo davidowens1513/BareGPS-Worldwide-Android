@@ -18,6 +18,7 @@ class SettingsDialogBuilder(
 
     fun build(
         parent: LinearLayout,
+        selectedCoordinateSystemTitle: String,
         selectedMapOrientationDescription: String,
         isMapInteractionLocked: Boolean,
         showsIrishGrid: Boolean,
@@ -34,7 +35,13 @@ class SettingsDialogBuilder(
         onShowIrishGrid: () -> Unit,
         onShowSnailTrail: () -> Unit,
         onOpenBareMapDownloads: () -> Unit,
+        onChooseCoordinateSystem: () -> Unit,
     ) {
+        parent.card {
+            heading("Grid Reference")
+            sectionText("Choose the coordinate format shown on the map and in waypoint details.")
+            actionLink(selectedCoordinateSystemTitle, onChooseCoordinateSystem)
+        }
         parent.card {
             heading("Map Orientation")
             sectionText("Choose whether the map stays north-up or follows the phone heading.")

@@ -2,11 +2,21 @@ package ie.baregps.worldwide
 
 import android.content.SharedPreferences
 import ie.baregps.worldwide.data.StartPlaceProvider
+import ie.baregps.worldwide.core.GridCoordinateSystem
 import org.json.JSONArray
 import org.json.JSONObject
 import org.maplibre.android.geometry.LatLngBounds
 
 class AppPreferences(private val preferences: SharedPreferences) {
+    fun loadCoordinateSystem(): GridCoordinateSystem? =
+        if (preferences.contains(KEY_COORDINATE_SYSTEM)) GridCoordinateSystem.fromRaw(preferences.getString(KEY_COORDINATE_SYSTEM, null)) else null
+
+    fun saveCoordinateSystem(system: GridCoordinateSystem?) {
+        preferences.edit().apply {
+            if (system == null) remove(KEY_COORDINATE_SYSTEM) else putString(KEY_COORDINATE_SYSTEM, system.raw)
+        }.apply()
+    }
+
     fun loadLoggedPeakIds(): Set<String> =
         preferences.getStringSet(KEY_LOGGED_PEAK_IDS, emptySet()).orEmpty().toSet()
 
@@ -342,6 +352,7 @@ class AppPreferences(private val preferences: SharedPreferences) {
 
     private companion object {
         private const val KEY_SAVED_WAYPOINTS = "savedWaypoints"
+        private const val KEY_COORDINATE_SYSTEM = "worldwideCoordinateSystem"
         private const val KEY_LOGGED_PEAK_IDS = "loggedPeakIDs"
         private const val KEY_VISIBLE_START_PLACE_PROVIDERS = "visibleStartPlaceProviders"
         private const val KEY_SHOWS_SNAIL_TRAIL = "showsSnailTrail"

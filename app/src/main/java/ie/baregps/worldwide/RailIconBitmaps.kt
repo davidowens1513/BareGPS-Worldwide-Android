@@ -48,6 +48,12 @@ object RailIconBitmaps {
                 oval(w * 0.22f, w * 0.18f, w * 0.66f, w * 0.62f)
                 line(w * 0.58f, w * 0.58f, w * 0.80f, w * 0.80f)
             }
+            RailIcon.Pin -> {
+                oval(w * 0.30f, w * 0.14f, w * 0.70f, w * 0.54f)
+                line(w * 0.31f, w * 0.43f, c, w * 0.84f)
+                line(w * 0.69f, w * 0.43f, c, w * 0.84f)
+                oval(w * 0.43f, w * 0.27f, w * 0.57f, w * 0.41f)
+            }
             RailIcon.Question -> {
                 paint.style = Paint.Style.FILL
                 paint.textAlign = Paint.Align.CENTER

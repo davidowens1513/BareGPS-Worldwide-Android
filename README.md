@@ -17,12 +17,15 @@ native permission screens, document picker, notifications, and system settings.
 - App version target: `2.0.1` (`versionCode` 135)
 - Minimum Android version: Android 7.0 / API 24
 - Baseline MapLibre, GPX, waypoint, Go To, and recording code imported
-- Ireland's bundled OpenBareMap is retained temporarily as a development map
 - Worldwide map catalogue includes all 136 current Android editions
 - Verified downloads, Wi-Fi-only default, installation, selection, and removal are wired into Settings
+- Navigation, Files, recording and Settings surfaces follow Worldwide build 135
+- Worldwide online place search is active through Android's geocoder
+- Automatic, Irish Grid, British National Grid, ITM, Lat/Long, UTM and MGRS display and entry are implemented
+- Go To Coordinates works offline from the destination-pin control
 
-Ireland-specific hills, logging, trail starts, and weather are inherited only
-as temporary bootstrap code. They are not intended to remain in Worldwide.
+Ireland-specific hills, logging, trail starts, and weather remain only as
+non-visible bootstrap code while reusable components are separated.
 
 ## Reference projects
 

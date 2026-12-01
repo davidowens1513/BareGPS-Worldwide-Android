@@ -46,6 +46,7 @@ data class OpenBareMapSourceMetadata(
 
 enum class RailIcon {
     Search,
+    Pin,
     Question,
     Gear,
     Folder,

@@ -37,6 +37,7 @@ class AboutContentTest {
         assertEquals(
             listOf(
                 RailIcon.Search,
+                RailIcon.Pin,
                 RailIcon.Question,
                 RailIcon.Gear,
                 RailIcon.Folder,
