@@ -5,7 +5,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.view.Gravity
 import android.widget.LinearLayout
-import android.widget.RadioButton
 import android.widget.TextView
 import androidx.core.view.setPadding
 
@@ -46,14 +45,15 @@ class SettingsDialogBuilder(
         }
         parent.card {
             heading("Map Orientation")
-            sectionText("Choose whether the map stays north-up or follows the phone heading.")
+            sectionText("Choose whether the map stays north-up or rotates toward your heading.")
             addMapOrientationSegmented()
             onMapOrientationDescriptionView(sectionText(selectedMapOrientationDescription))
         }
         parent.card {
             heading("Map Interaction")
-            sectionText("When locked, the map keeps the selected orientation and ignores pan, pinch, and rotate gestures.")
+            sectionText("Control whether the map accepts pan, pinch, and rotate gestures.")
             checkboxRow("Map interaction lock", isMapInteractionLocked, onClick = onMapInteractionLock)
+            sectionText("When locked, the map keeps the selected orientation and ignores pan, pinch, and rotate gestures.")
         }
         parent.card {
             heading("OpenBareMap")
@@ -67,17 +67,18 @@ class SettingsDialogBuilder(
         }
         parent.card {
             heading("Track Recording")
-            sectionText("Choose how frequently GPX recording points are sampled.")
+            sectionText("Choose how densely the app records GPX points while walking.")
             addTrackRecordingQualitySegmented()
             onTrackRecordingDescriptionView(sectionText(selectedTrackRecordingDescription))
         }
         parent.card {
             heading("Snail Trail")
-            sectionText("Show a short recent movement trail behind your current position.")
+            sectionText("Control whether the lightweight non-recording trail is shown on the map.")
             checkboxRow("Show Snail Trail", showsSnailTrail, onClick = onShowSnailTrail)
         }
         parent.card {
             heading("Colours")
+            sectionText("Choose colours for markers, points and lines.")
             smallHeading("Markers")
             markerOptions.forEach { option -> addMarkerColorRow("Markers", option) }
             smallHeading("Tracks")
@@ -89,7 +90,7 @@ class SettingsDialogBuilder(
         val cardView = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14))
-            background = AppDrawables.roundedRect(Color.rgb(242, 242, 247), dp(12).toFloat())
+            background = AppDrawables.borderRect(Color.rgb(242, 242, 247), Color.rgb(198, 198, 202), 1f, dp(12).toFloat())
             build()
         }
         addView(cardView, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).also {
@@ -126,11 +127,11 @@ class SettingsDialogBuilder(
         text: String,
         checked: Boolean,
         verticalPaddingDp: Int = 8,
-        selectorSizeDp: Int = 44,
+        selectorSizeDp: Int = 51,
         onClick: () -> Unit,
     ) {
         var checkedState = checked
-        lateinit var selector: RadioButton
+        lateinit var selector: IosSwitchView
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -139,19 +140,15 @@ class SettingsDialogBuilder(
             setOnClickListener {
                 onClick()
                 checkedState = !checkedState
-                selector.isChecked = checkedState
+                selector.isOn = checkedState
             }
             addView(TextView(context).apply {
                 this.text = text
                 textSize = 13f
                 setTextColor(Color.BLACK)
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            selector = RadioButton(context).apply {
-                isChecked = checked
-                isClickable = false
-                isFocusable = false
-            }
-            addView(selector, LinearLayout.LayoutParams(dp(selectorSizeDp), dp(selectorSizeDp)))
+            selector = IosSwitchView(context).apply { isOn = checked }
+            addView(selector, LinearLayout.LayoutParams(dp(selectorSizeDp), dp(31)))
         }
         addView(row)
     }

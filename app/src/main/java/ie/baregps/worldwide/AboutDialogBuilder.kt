@@ -1,6 +1,8 @@
 package ie.baregps.worldwide
 
 import android.app.Dialog
+import android.content.Intent
+import android.net.Uri
 import android.util.Base64
 import android.view.Window
 import android.view.ViewGroup
@@ -24,6 +26,9 @@ class AboutDialogBuilder(
     private val dpFloat: (Float) -> Float,
     private val blue: Int,
 ) {
+    private var expandedContent: LinearLayout? = null
+    private var expandedChevron: TextView? = null
+
     private val androidSetupEmphasis = listOf(
         "BareGPS Worldwide Android Setup Guide",
         "Location Permission",
@@ -54,19 +59,50 @@ class AboutDialogBuilder(
     )
 
     fun build(parent: LinearLayout) {
-        val overview = AboutContent.overview
-        parent.aboutPlainSection(overview.title, overview.paragraphs)
-        val features = AboutContent.features
-        parent.aboutSection(features.title, features.paragraphs)
-        parent.aboutRecordingSection()
-        parent.aboutMenusSection()
-        AboutContent.postMenuSections.forEach { section ->
-            parent.aboutSection(section)
+        expandedContent = null
+        expandedChevron = null
+        parent.addView(TextView(context).apply {
+            text = "Worldwide maps, GPX recording and waypoint collections."
+            textSize = 13f
+            setTextColor(Color.rgb(99, 99, 105))
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            setPadding(dp(6), 0, dp(6), dp(10))
+        })
+        val sections = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            background = AppDrawables.borderRect(
+                color = Color.rgb(247, 247, 250),
+                border = Color.rgb(198, 198, 202),
+                width = dpFloat(1f),
+                radius = dp(10).toFloat(),
+            )
         }
+        val overview = AboutContent.overview
+        sections.aboutSection(overview.title, overview.paragraphs, initiallyExpanded = true)
+        val features = AboutContent.features
+        sections.aboutSection(features.title, features.paragraphs)
+        sections.aboutRecordingSection()
+        sections.aboutMenusSection()
+        AboutContent.postMenuSections.forEach { section ->
+            sections.aboutSection(section)
+        }
+        parent.addView(sections, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        parent.addView(LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            addView(aboutLink("Privacy Policy", PRIVACY_URL), LinearLayout.LayoutParams(0, dp(42), 1f))
+            addView(aboutLink("Support", SUPPORT_URL), LinearLayout.LayoutParams(0, dp(42), 1f))
+        }, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
     }
 
-    private fun LinearLayout.aboutSection(title: String, paragraphs: List<String>) {
-        aboutCustomSection(title) {
+    private fun LinearLayout.aboutSection(
+        title: String,
+        paragraphs: List<String>,
+        initiallyExpanded: Boolean = false,
+    ) {
+        aboutCustomSection(title, initiallyExpanded) {
             val emphasizedPhrases = if (title == "Android Setup") androidSetupEmphasis else emptyList()
             paragraphs.forEach { bodyText(it, emphasizedPhrases) }
         }
@@ -84,31 +120,15 @@ class AboutDialogBuilder(
         }
     }
 
-    private fun LinearLayout.aboutPlainSection(title: String, paragraphs: List<String>) {
-        addView(TextView(context).apply {
-            text = title
-            textSize = 15.5f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.BLACK)
-            includeFontPadding = false
-            setPadding(dp(12), dp(6), dp(12), dp(3))
-        }, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+    private fun LinearLayout.aboutCustomSection(
+        title: String,
+        initiallyExpanded: Boolean = false,
+        build: LinearLayout.() -> Unit,
+    ) {
         val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(6), dp(12), dp(8))
-            paragraphs.forEach { bodyText(it) }
-        }
-        addView(content, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).also {
-            (content.layoutParams as LinearLayout.LayoutParams).setMargins(0, 0, 0, dp(2))
-        }
-    }
-
-    private fun LinearLayout.aboutCustomSection(title: String, build: LinearLayout.() -> Unit) {
-        val content = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            visibility = View.GONE
+            visibility = if (initiallyExpanded) View.VISIBLE else View.GONE
             setPadding(dp(12), dp(8), dp(12), dp(10))
-            background = AppDrawables.roundedRect(Color.rgb(242, 242, 247), dp(12).toFloat())
             build()
         }
         lateinit var chevron: TextView
@@ -126,7 +146,7 @@ class AboutDialogBuilder(
                 includeFontPadding = false
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             chevron = TextView(context).apply {
-                text = "▸"
+                text = if (initiallyExpanded) "▾" else "▸"
                 textSize = 18f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(Color.rgb(90, 90, 96))
@@ -136,9 +156,24 @@ class AboutDialogBuilder(
             addView(chevron, LinearLayout.LayoutParams(dp(24), LinearLayout.LayoutParams.WRAP_CONTENT))
             setOnClickListener {
                 val isOpening = content.visibility != View.VISIBLE
-                content.visibility = if (isOpening) View.VISIBLE else View.GONE
-                chevron.text = if (isOpening) "▾" else "▸"
+                if (isOpening) {
+                    expandedContent?.visibility = View.GONE
+                    expandedChevron?.text = "▸"
+                    content.visibility = View.VISIBLE
+                    chevron.text = "▾"
+                    expandedContent = content
+                    expandedChevron = chevron
+                } else {
+                    content.visibility = View.GONE
+                    chevron.text = "▸"
+                    expandedContent = null
+                    expandedChevron = null
+                }
             }
+        }
+        if (initiallyExpanded) {
+            expandedContent = content
+            expandedChevron = chevron
         }
         addView(header, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).also {
             (header.layoutParams as LinearLayout.LayoutParams).setMargins(0, dp(2), 0, dp(2))
@@ -151,7 +186,9 @@ class AboutDialogBuilder(
     private fun LinearLayout.aboutRecordingSection() {
         val recording = AboutContent.recording
         aboutCustomSection(recording.title) {
-            recording.paragraphs.forEach { bodyText(it) }
+            recording.paragraphs.forEachIndexed { index, paragraph ->
+                if (index % 2 == 0) subheading(paragraph) else bodyText(paragraph)
+            }
         }
     }
 
@@ -200,6 +237,26 @@ class AboutDialogBuilder(
             setLineSpacing(dpFloat(1f), 1.0f)
             setPadding(0, dp(2), 0, dp(4))
         })
+    }
+
+    private fun LinearLayout.subheading(text: String) {
+        addView(TextView(context).apply {
+            this.text = text
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.BLACK)
+            includeFontPadding = false
+            setPadding(0, dp(5), 0, dp(1))
+        })
+    }
+
+    private fun aboutLink(label: String, url: String) = TextView(context).apply {
+        text = label
+        textSize = 15f
+        typeface = Typeface.DEFAULT_BOLD
+        setTextColor(blue)
+        gravity = Gravity.CENTER
+        setOnClickListener { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     }
 
     private fun LinearLayout.aboutImage(resourceName: String) {
@@ -292,4 +349,9 @@ class AboutDialogBuilder(
             recordsDotRadius = dpFloat(1.2f),
             recordsCornerRadius = dpFloat(2f),
         )
+
+    private companion object {
+        const val PRIVACY_URL = "https://mixolydian-flyingfish-56d.notion.site/BareGPS-Privacy-Policy-3410e3f94c3580dda5d6fa7b1a2b3f05"
+        const val SUPPORT_URL = "https://mixolydian-flyingfish-56d.notion.site/BareGPS-Support-Page-3410e3f94c35801a996fc2730f39e5f5"
+    }
 }

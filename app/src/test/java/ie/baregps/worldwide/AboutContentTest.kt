@@ -15,8 +15,10 @@ class AboutContentTest {
     fun postMenuSectionsKeepExpectedOrder() {
         assertEquals(
             listOf(
-                "Android Setup",
+                "Files",
+                "Coordinates",
                 "Location Permissions and Data",
+                "Android Setup",
                 "OpenBareMap",
                 "Safety",
                 "Private Land",
@@ -29,7 +31,8 @@ class AboutContentTest {
     @Test
     fun recordingContentKeepsExpectedTitleAndParagraphs() {
         assertEquals("GPS Recording", AboutContent.recording.title)
-        assertEquals(3, AboutContent.recording.paragraphs.size)
+        assertEquals(6, AboutContent.recording.paragraphs.size)
+        assertEquals("Metrics Grid", AboutContent.recording.paragraphs.first())
     }
 
     @Test
@@ -56,7 +59,7 @@ class AboutContentTest {
         val search = AboutContent.menuItems.single { it.icon == RailIcon.Search }
 
         assertTrue(search.detail.contains("worldwide places"))
-        assertTrue(search.detail.contains("internet connection"))
+        assertTrue(search.detail.contains("network connection"))
     }
 
     @Test

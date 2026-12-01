@@ -10,33 +10,20 @@ class GpxHandlingDialogController(
     private val recordingStatusPresentation: () -> RecordingStatusPresentation,
     private val recordingMetricRows: () -> List<RecordingMetricRow>,
     private val recordingActions: () -> List<RecordingAction>,
-    private val showRecordingMetrics: () -> Boolean,
     private val recordingState: () -> RecordingState,
     private val hasTrackPoints: () -> Boolean,
     private val isMapGestureLockEnabled: () -> Boolean,
     private val onGestureLock: () -> Unit,
-    private val onAbortRecording: () -> Unit,
 ) {
     private var dialog: AlertDialog? = null
 
     fun show(onShown: (AlertDialog) -> Unit, onVisible: () -> Unit, onDismiss: () -> Unit = {}) {
-        dialog = panelDialogHost.showPanelDialog(
-            title = "GPS Handling",
-            bottomActions = listOf(
-                PanelDialogAction(
-                    title = "Abort",
-                    role = PanelDialogActionRole.Destructive,
-                    dismissesDialog = false,
-                    onClick = onAbortRecording,
-                ),
-            ),
-        ) {
+        dialog = panelDialogHost.showPanelDialog(title = "GPS Handling") {
             gpxHandlingDialogBuilder.build(
                 parent = this,
                 recordingStatusPresentation = recordingStatusPresentation(),
                 recordingMetricRows = recordingMetricRows(),
                 recordingActions = recordingActions(),
-                showRecordingMetrics = showRecordingMetrics(),
                 isMapGestureLockEnabled = isMapGestureLockEnabled(),
                 onGestureLock = onGestureLock,
             )
@@ -75,6 +62,5 @@ class GpxHandlingDialogController(
         gpxDialogBuilder.updateMetrics(recordingMetricRows())
         gpxDialogBuilder.updateStatus(recordingStatusPresentation())
         updateControls()
-        gpxHandlingDialogBuilder.updateMetricsVisibility(showRecordingMetrics())
     }
 }

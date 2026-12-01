@@ -53,6 +53,7 @@ class PanelDialogHost(
             .setView(shell)
             .create()
         dialog.show()
+        applyIosWindowStyle(dialog)
         return dialog
     }
 
@@ -67,6 +68,7 @@ class PanelDialogHost(
             .setView(shell)
             .create()
         dialog.show()
+        applyIosWindowStyle(dialog)
         return dialog
     }
 
@@ -80,6 +82,7 @@ class PanelDialogHost(
             .setView(shell)
             .create()
         dialog.show()
+        applyIosWindowStyle(dialog)
         return dialog
     }
 
@@ -112,6 +115,7 @@ class PanelDialogHost(
             .setView(panelShell(content, includeDone = false, onDone = { dialog.dismiss() }, dismiss = { dialog.dismiss() }))
             .create()
         dialog.show()
+        applyIosWindowStyle(dialog)
         return dialog
     }
 
@@ -130,6 +134,7 @@ class PanelDialogHost(
             .setView(panelShell(content, includeDone = false, onDone = { dialog.dismiss() }, dismiss = { dialog.dismiss() }))
             .create()
         dialog.show()
+        applyIosWindowStyle(dialog)
         return dialog
     }
 
@@ -250,6 +255,13 @@ class PanelDialogHost(
             params.leftMargin = dp(16)
             params.rightMargin = dp(16)
             button.layoutParams = params
+        }
+    }
+
+    private fun applyIosWindowStyle(dialog: AlertDialog) {
+        dialog.window?.apply {
+            setDimAmount(0.35f)
+            addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         }
     }
 }

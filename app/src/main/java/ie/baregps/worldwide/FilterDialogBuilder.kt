@@ -7,7 +7,6 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.RadioButton
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.setPadding
@@ -84,7 +83,7 @@ class FilterDialogBuilder(
         val cardView = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14))
-            background = AppDrawables.roundedRect(Color.rgb(242, 242, 247), dp(12).toFloat())
+            background = AppDrawables.borderRect(Color.rgb(242, 242, 247), Color.rgb(198, 198, 202), 1f, dp(12).toFloat())
             build()
         }
         addView(cardView, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).also {
@@ -139,7 +138,7 @@ class FilterDialogBuilder(
 
     private fun LinearLayout.checkboxRow(text: String, checked: Boolean, onClick: () -> Unit) {
         var checkedState = checked
-        lateinit var selector: RadioButton
+        lateinit var selector: IosSwitchView
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -148,19 +147,15 @@ class FilterDialogBuilder(
             setOnClickListener {
                 onClick()
                 checkedState = !checkedState
-                selector.isChecked = checkedState
+                selector.isOn = checkedState
             }
             addView(TextView(context).apply {
                 this.text = text
                 textSize = 13f
                 setTextColor(Color.BLACK)
             }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            selector = RadioButton(context).apply {
-                isChecked = checked
-                isClickable = false
-                isFocusable = false
-            }
-            addView(selector, LinearLayout.LayoutParams(dp(32), dp(32)))
+            selector = IosSwitchView(context).apply { isOn = checked }
+            addView(selector, LinearLayout.LayoutParams(dp(51), dp(31)))
         }
         addView(row)
     }

@@ -29,7 +29,7 @@ class CachingDialogBuilder(
         onDeleteArea: (CachedOfflineArea) -> Unit,
         onDeleteAll: () -> Unit,
     ) {
-        parent.sectionText("Save the currently visible OpenTopo or Satellite map area for offline use. OpenBareMap is already bundled for offline use, and OpenStreetMap cannot be cached in this app. Saved areas are named, reloaded on launch, and outlined on the map.")
+        parent.sectionText("Save the currently visible map area for offline use. Saved areas are named, reloaded on launch, and outlined on the map. Cached map coverage is indicated by the green marker on the caching button. Caching is only available for OpenTopoMap and Satellite layers.")
         parent.heading("Cache Level")
         parent.cacheDetailSegmented(selectedDetailLevel, onDetailLevelSelected)
         parent.sectionText("Light uses fewer tiles. Deep caching uses more tiles and takes longer, but gives higher zoom detail.")

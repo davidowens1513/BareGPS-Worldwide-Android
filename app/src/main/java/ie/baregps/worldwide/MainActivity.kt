@@ -489,12 +489,10 @@ class MainActivity : ComponentActivity() {
             recordingStatusPresentation = ::recordingStatusPresentation,
             recordingMetricRows = ::recordingMetricRows,
             recordingActions = ::recordingActions,
-            showRecordingMetrics = ::shouldShowRecordingMetrics,
             recordingState = { recordingSession.state },
             hasTrackPoints = { recordingSession.hasTrackPoints },
             isMapGestureLockEnabled = { mapSettings.isGestureLockEnabled },
             onGestureLock = ::toggleRecordingGestureLock,
-            onAbortRecording = ::confirmAbortRecordingFromDialog,
         )
     }
     private val filesDialogBuilder by lazy { FilesDialogBuilder(this, ::dp, blue) }
@@ -1260,26 +1258,6 @@ class MainActivity : ComponentActivity() {
     private fun confirmDiscardTrailRecording() =
         recordingPersistenceController.confirmDiscard()
 
-    private fun confirmAbortRecordingFromDialog() {
-        panelDialogHost.showActionDialog(
-            title = "Abort Recording?",
-            message = "Close GPX Recorder and delete all open items?",
-            actions = listOf(
-                PanelDialogAction("Abort", PanelDialogActionRole.Destructive) {
-                    abortTrailRecording()
-                    dismissGpxHandlingDialog()
-                },
-                PanelDialogAction("Cancel", PanelDialogActionRole.Cancel) {},
-            ),
-        )
-    }
-
-    private fun abortTrailRecording() {
-        recenterWhenGpsFixArrives = false
-        stopGpsReadinessUpdates()
-        discardTrailRecording()
-    }
-
     private fun saveCurrentRecording() =
         recordingPersistenceController.saveCurrentRecording()
 
@@ -1527,7 +1505,7 @@ class MainActivity : ComponentActivity() {
         searchSelectionController.select(suggestion)
     }
 
-    private fun showAboutDialog() = showPanelDialog("About BareGPS Worldwide") {
+    private fun showAboutDialog() = showPanelDialog("About BareGPS") {
         aboutDialogBuilder.build(this)
     }
 
@@ -1858,7 +1836,7 @@ class MainActivity : ComponentActivity() {
         val centre = map?.cameraPosition?.target ?: LatLng(53.35, -6.26)
         val initialSystem = appPreferences.loadCoordinateSystem()
             ?: GridCoordinateFormatter.usageContext(GeoPoint(centre.latitude, centre.longitude)).preferredSystem
-        showPanelDialog("Go To Coordinates") {
+        showPanelDialog("GoTo Grid Reference") {
             goToCoordinatesDialogBuilder.build(this, initialSystem) { parsed ->
                 latestPanelDialog?.dismiss()
                 val coordinate = LatLng(parsed.coordinate.latitude, parsed.coordinate.longitude)
@@ -1977,9 +1955,6 @@ class MainActivity : ComponentActivity() {
             },
         )
     }
-
-    private fun shouldShowRecordingMetrics(): Boolean =
-        recordingSession.state.hasUnsavedTrack
 
     private fun recordingMetricRows(): List<RecordingMetricRow> =
         recordingMetricRowFactory.rows()
