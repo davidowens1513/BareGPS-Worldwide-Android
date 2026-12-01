@@ -42,17 +42,13 @@ class DataAssetsInstrumentedTest {
     }
 
     @Test
-    fun openBareMapBundleContainsRequiredSourcesFontsAndSprites() {
-        val assets = context.assets.list("OpenBareMap.bundle/maps")?.toSet().orEmpty()
-        val sourceNames = listOf("basemap.mbtiles", "topography.mbtiles", "coast.mbtiles", "hillshade.mbtiles", "grid.mbtiles")
+    fun mapSupportBundleContainsGridFontsAndSprites() {
+        val maps = context.assets.list("MapSupport.bundle/maps")?.toSet().orEmpty()
 
-        sourceNames.forEach { source ->
-            assertTrue("Missing OpenBareMap source $source", source in assets)
-        }
-        assertTrue("Missing OpenBareMap fonts", context.assets.list("OpenBareMap.bundle")?.contains("fonts") == true)
-        assertTrue("Missing OpenBareMap sprites", context.assets.list("OpenBareMap.bundle")?.contains("sprites") == true)
-        assertTrue("Missing OpenBareMap style", context.assets.list("OpenBareMap.bundle")?.contains("style.json") == true)
-        assertTrue("Missing OpenBareMap townlands", context.assets.list("OpenBareMap.bundle")?.contains("townlands.geojson") == true)
+        assertTrue("Missing offline grid", "grid.mbtiles" in maps)
+        assertTrue("Missing map fonts", context.assets.list("MapSupport.bundle")?.contains("fonts") == true)
+        assertTrue("Missing map sprites", context.assets.list("MapSupport.bundle")?.contains("sprites") == true)
+        assertFalse("Worldwide must not embed a regional basemap", "basemap.mbtiles" in maps)
     }
 
     @Test

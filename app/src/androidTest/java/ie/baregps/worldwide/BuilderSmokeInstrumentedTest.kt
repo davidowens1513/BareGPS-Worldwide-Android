@@ -27,6 +27,8 @@ class BuilderSmokeInstrumentedTest {
         MapLayerDialogBuilder(context, dp, blue).build(
             parent = parent,
             selectedLayerName = { selectedLayer },
+            currentDescription = "Showing: OpenBareMap",
+            openBareMapTitle = "OpenBareMap",
             onSelected = { selectedLayer = it },
         )
 

@@ -16,7 +16,7 @@ class DialogSmokeInstrumentedTest {
     fun mainDialogsOpenAndDoneClosesThem() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             listOf(
-                "showAboutDialog" to "About BareGPS Worldwide",
+                "showAboutDialog" to "About BareGPS",
                 "showSettingsDialog" to "Settings",
                 "showGpxDialog" to "GPS Handling",
                 "showLayerDialog" to "Map Layer",

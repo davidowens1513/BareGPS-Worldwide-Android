@@ -46,6 +46,7 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.offline.OfflineManager
 import org.maplibre.android.offline.OfflineRegion
 import java.io.File
+import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
@@ -66,6 +67,11 @@ class MainActivity : ComponentActivity() {
     private lateinit var rootContainer: FrameLayout
     private var map: MapLibreMap? = null
     private lateinit var data: BareGpsData
+    private val mapCoverageExecutor = Executors.newSingleThreadExecutor()
+    private val mapCoverageHandler = Handler(Looper.getMainLooper())
+    private var mapCoverageGeneration = 0
+    private var mapStyleRequestGeneration = 0
+    @Volatile private var mapCentreForStyle: GeoPoint? = null
     private val assetCache by lazy { AssetCache(this) }
     private val worldwideMapManager by lazy { WorldwideMapManager(this) }
     private val offlineCacheStore by lazy { OfflineCacheStore(filesDir, appPreferences) }
@@ -77,7 +83,7 @@ class MainActivity : ComponentActivity() {
             selectedLayerName = { mapSettings.selectedLayerName },
             showsTownlands = { mapSettings.showsTownlands },
             downloadedOpenBareMapDirectory = {
-                val target = map?.cameraPosition?.target
+                val target = mapCentreForStyle
                 if (target == null) worldwideMapManager.activePackageDirectory()
                 else worldwideMapManager.packageDirectoryCovering(target.latitude, target.longitude)
             },
@@ -86,7 +92,7 @@ class MainActivity : ComponentActivity() {
     private val mapWorkflowController: MapWorkflowController by lazy {
         MapWorkflowController(
             map = { map },
-            mapStyleResolver = mapStyleResolver,
+            resolveStyleUri = ::resolveMapStyleUri,
             selectedLayerName = { mapSettings.selectedLayerName },
             showsIrishGrid = { mapSettings.showsIrishGrid },
             maximumUsableZoom = { maximumUsableZoom },
@@ -1042,13 +1048,25 @@ class MainActivity : ComponentActivity() {
     private fun handleMapCameraIdle() {
         if (mapSettings.selectedLayerName == "OpenBareMap") {
             val target = map?.cameraPosition?.target
-            val coveringPackagePath = target?.let {
-                worldwideMapManager.packageDirectoryCovering(it.latitude, it.longitude)?.canonicalPath
-            }
-            if (coveringPackagePath != mapStyleResolver.appliedOpenBareMapPackagePath) {
-                mapStyleResolver.stop()
-                mapWorkflowController.applySelectedLayer()
-                return
+            if (target != null) {
+                val generation = ++mapCoverageGeneration
+                val latitude = target.latitude
+                val longitude = target.longitude
+                mapCoverageExecutor.execute {
+                    val coveringPackagePath = worldwideMapManager
+                        .packageDirectoryCovering(latitude, longitude)
+                        ?.absolutePath
+                    mapCoverageHandler.post {
+                        if (
+                            !isDestroyed &&
+                            generation == mapCoverageGeneration &&
+                            mapSettings.selectedLayerName == "OpenBareMap" &&
+                            coveringPackagePath != mapStyleResolver.appliedOpenBareMapPackagePath
+                        ) {
+                            mapWorkflowController.applySelectedLayer()
+                        }
+                    }
+                }
             }
         }
         map?.let { mapDataMarkerRenderer.refreshZoomPresentation(it) }
@@ -1058,6 +1076,23 @@ class MainActivity : ComponentActivity() {
         updateZoomSliderFromMap()
         refreshCurrentLocationMarker()
         updateNorthUpButtonState()
+    }
+
+    private fun resolveMapStyleUri(layerName: String, onResolved: (String) -> Unit) {
+        val generation = ++mapStyleRequestGeneration
+        mapCentreForStyle = map?.cameraPosition?.target?.let { GeoPoint(it.latitude, it.longitude) }
+        mapCoverageExecutor.execute {
+            val styleUri = mapStyleResolver.styleUriForLayer(layerName)
+            mapCoverageHandler.post {
+                if (
+                    !isDestroyed &&
+                    generation == mapStyleRequestGeneration &&
+                    mapSettings.selectedLayerName == layerName
+                ) {
+                    onResolved(styleUri)
+                }
+            }
+        }
     }
 
     private fun addPeakMarkers(mapLibreMap: MapLibreMap) {
@@ -1530,7 +1565,6 @@ class MainActivity : ComponentActivity() {
             .target(LatLng(opening.latitude, opening.longitude))
             .zoom(opening.zoom)
             .build()
-        mapStyleResolver.stop()
         mapWorkflowController.applySelectedLayer()
     }
 
@@ -2288,7 +2322,11 @@ class MainActivity : ComponentActivity() {
         stopGoToLocationUpdates()
         stopSnailTrailUpdates()
         stopGpsReadinessUpdates()
-        mapStyleResolver.stop()
+        mapCoverageGeneration++
+        mapStyleRequestGeneration++
+        mapCoverageHandler.removeCallbacksAndMessages(null)
+        mapCoverageExecutor.execute { mapStyleResolver.stop() }
+        mapCoverageExecutor.shutdown()
         worldwideMapManager.close()
         searchSuggestionProvider.close()
         mapView.onDestroy()

@@ -11,6 +11,7 @@ import java.net.URL
 import java.net.URLDecoder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
+import java.util.concurrent.RejectedExecutionException
 import kotlin.concurrent.thread
 
 class LocalMbtilesServer(
@@ -37,7 +38,13 @@ class LocalMbtilesServer(
                 } catch (_: Exception) {
                     null
                 } ?: continue
-                executor.execute { handle(socket) }
+                try {
+                    executor.execute { handle(socket) }
+                } catch (_: RejectedExecutionException) {
+                    // stop() can race with a final accept; close that connection
+                    // instead of allowing the server thread to crash the process.
+                    runCatching { socket.close() }
+                }
             }
         }
     }

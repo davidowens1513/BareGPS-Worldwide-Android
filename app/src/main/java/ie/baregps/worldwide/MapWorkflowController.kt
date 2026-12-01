@@ -11,7 +11,7 @@ import org.maplibre.android.style.layers.PropertyFactory
 
 class MapWorkflowController(
     private val map: () -> MapLibreMap?,
-    private val mapStyleResolver: MapStyleResolver,
+    private val resolveStyleUri: (String, (String) -> Unit) -> Unit,
     private val selectedLayerName: () -> String,
     private val showsIrishGrid: () -> Boolean,
     private val maximumUsableZoom: () -> Double,
@@ -42,8 +42,10 @@ class MapWorkflowController(
     fun applySelectedLayer() {
         resetAttributionLabel()
         updateCacheRailButtonState()
-        map()?.setStyle(Style.Builder().fromUri(mapStyleResolver.styleUriForLayer(selectedLayerName()))) {
-            map()?.let(refreshMapOverlaysAfterStyleLoad)
+        resolveStyleUri(selectedLayerName()) { styleUri ->
+            map()?.setStyle(Style.Builder().fromUri(styleUri)) {
+                map()?.let(refreshMapOverlaysAfterStyleLoad)
+            }
         }
     }
 
@@ -86,10 +88,12 @@ class MapWorkflowController(
     }
 
     private fun loadInitialStyle(mapLibreMap: MapLibreMap) {
-        mapLibreMap.setStyle(Style.Builder().fromUri(mapStyleResolver.styleUriForLayer(selectedLayerName()))) {
-            refreshMapOverlaysAfterStyleLoad(mapLibreMap)
-            refreshOfflineRegionInventory()
-            startSnailTrailUpdatesIfAllowed()
+        resolveStyleUri(selectedLayerName()) { styleUri ->
+            mapLibreMap.setStyle(Style.Builder().fromUri(styleUri)) {
+                refreshMapOverlaysAfterStyleLoad(mapLibreMap)
+                refreshOfflineRegionInventory()
+                startSnailTrailUpdatesIfAllowed()
+            }
         }
     }
 

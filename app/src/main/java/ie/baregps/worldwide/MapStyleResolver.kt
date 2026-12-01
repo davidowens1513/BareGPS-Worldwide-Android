@@ -161,7 +161,10 @@ class MapStyleResolver(
 
     private fun ensureLocalTileServer(): LocalMbtilesServer {
         val bundleDirectory = activeOpenBareMapDirectory()
-        val bundlePath = bundleDirectory.canonicalPath
+        // Installed bundles live under the app's private files directory, so an
+        // absolute path is already stable and avoids filesystem resolution on
+        // the UI thread when the camera stops moving.
+        val bundlePath = bundleDirectory.absolutePath
         if (localMbtilesBundlePath != bundlePath) {
             localMbtilesServer?.stop()
             localMbtilesServer = null
@@ -189,7 +192,7 @@ class MapStyleResolver(
                 maxZoom = 17,
             )
         }
-        appliedOpenBareMapPackagePath = bundleDirectory.canonicalPath
+        appliedOpenBareMapPackagePath = bundleDirectory.absolutePath
         val server = ensureLocalTileServer()
         val style = JSONObject(File(bundleDirectory, "style.json").readText())
         val manifest = JSONObject(File(bundleDirectory, "manifest.json").readText())
@@ -228,7 +231,7 @@ class MapStyleResolver(
 
     private fun activeOpenBareMapDirectory(): File =
         downloadedOpenBareMapDirectory()?.takeIf { File(it, "style.json").isFile && File(it, "manifest.json").isFile }
-            ?: assetCache.cachedAssetDirectory("OpenBareMap.bundle")
+            ?: assetCache.cachedAssetDirectory("MapSupport.bundle")
 
     private fun String.withoutTownlands(): String {
         val style = JSONObject(this)

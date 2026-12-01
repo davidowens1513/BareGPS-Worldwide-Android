@@ -15,9 +15,13 @@ class AssetCache(private val context: Context) {
 
     fun cachedAssetDirectory(directoryName: String): File {
         // Keep installed packages separate so an app update cannot reuse stale map bytes.
-        val cacheName = if (directoryName == "OpenBareMap.bundle") {
-            val checksums = context.assets.open("$directoryName/SHA256SUMS.txt").use { it.readBytes() }
-            val revision = MessageDigest.getInstance("SHA-256").digest(checksums)
+        val revisionAsset = when (directoryName) {
+            "MapSupport.bundle" -> "REVISION.txt"
+            else -> null
+        }
+        val cacheName = if (revisionAsset != null) {
+            val revisionBytes = context.assets.open("$directoryName/$revisionAsset").use { it.readBytes() }
+            val revision = MessageDigest.getInstance("SHA-256").digest(revisionBytes)
                 .joinToString("") { "%02x".format(it) }.take(16)
             "$directoryName-$revision"
         } else directoryName
