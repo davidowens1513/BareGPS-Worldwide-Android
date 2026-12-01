@@ -40,8 +40,8 @@ object RailIconBitmaps {
 
         when (icon) {
             RailIcon.Search -> {
-                oval(w * 0.22f, w * 0.18f, w * 0.66f, w * 0.62f)
-                line(w * 0.58f, w * 0.58f, w * 0.80f, w * 0.80f)
+                oval(w * 0.16f, w * 0.12f, w * 0.70f, w * 0.66f)
+                line(w * 0.62f, w * 0.62f, w * 0.82f, w * 0.82f)
             }
             RailIcon.Pin -> {
                 paint.style = Paint.Style.FILL
@@ -62,37 +62,37 @@ object RailIconBitmaps {
             RailIcon.Question -> {
                 paint.style = Paint.Style.FILL
                 val hook = Path().apply {
-                    moveTo(w * 0.23f, w * 0.27f)
-                    cubicTo(w * 0.27f, w * 0.12f, w * 0.42f, w * 0.07f, w * 0.57f, w * 0.07f)
-                    cubicTo(w * 0.76f, w * 0.07f, w * 0.87f, w * 0.18f, w * 0.87f, w * 0.34f)
-                    cubicTo(w * 0.87f, w * 0.48f, w * 0.78f, w * 0.55f, w * 0.65f, w * 0.62f)
-                    cubicTo(w * 0.56f, w * 0.67f, w * 0.54f, w * 0.70f, w * 0.54f, w * 0.75f)
-                    lineTo(w * 0.36f, w * 0.75f)
-                    cubicTo(w * 0.36f, w * 0.61f, w * 0.42f, w * 0.55f, w * 0.54f, w * 0.49f)
-                    cubicTo(w * 0.65f, w * 0.44f, w * 0.69f, w * 0.40f, w * 0.69f, w * 0.34f)
-                    cubicTo(w * 0.69f, w * 0.26f, w * 0.64f, w * 0.22f, w * 0.56f, w * 0.22f)
-                    cubicTo(w * 0.48f, w * 0.22f, w * 0.42f, w * 0.26f, w * 0.39f, w * 0.34f)
+                    moveTo(w * 0.27f, w * 0.27f)
+                    cubicTo(w * 0.31f, w * 0.13f, w * 0.44f, w * 0.09f, w * 0.57f, w * 0.09f)
+                    cubicTo(w * 0.74f, w * 0.09f, w * 0.83f, w * 0.19f, w * 0.83f, w * 0.34f)
+                    cubicTo(w * 0.83f, w * 0.46f, w * 0.75f, w * 0.53f, w * 0.64f, w * 0.59f)
+                    cubicTo(w * 0.55f, w * 0.64f, w * 0.52f, w * 0.68f, w * 0.52f, w * 0.75f)
+                    lineTo(w * 0.40f, w * 0.75f)
+                    cubicTo(w * 0.40f, w * 0.60f, w * 0.45f, w * 0.54f, w * 0.56f, w * 0.48f)
+                    cubicTo(w * 0.66f, w * 0.43f, w * 0.70f, w * 0.39f, w * 0.70f, w * 0.34f)
+                    cubicTo(w * 0.70f, w * 0.27f, w * 0.65f, w * 0.23f, w * 0.57f, w * 0.23f)
+                    cubicTo(w * 0.50f, w * 0.23f, w * 0.44f, w * 0.27f, w * 0.41f, w * 0.34f)
                     close()
                 }
                 canvas.drawPath(hook, paint)
-                canvas.drawCircle(w * 0.45f, w * 0.89f, w * 0.085f, paint)
+                canvas.drawCircle(w * 0.46f, w * 0.89f, w * 0.065f, paint)
             }
             RailIcon.Gear -> {
                 paint.style = Paint.Style.FILL
-                canvas.drawCircle(c, c, w * 0.31f, paint)
+                canvas.drawCircle(c, c, w * 0.28f, paint)
                 repeat(8) { index ->
                     canvas.save()
                     canvas.rotate(index * 45f, c, c)
                     canvas.drawRoundRect(
-                        RectF(w * 0.405f, w * 0.055f, w * 0.595f, w * 0.36f),
-                        w * 0.055f,
-                        w * 0.055f,
+                        RectF(w * 0.425f, w * 0.08f, w * 0.575f, w * 0.37f),
+                        w * 0.04f,
+                        w * 0.04f,
                         paint,
                     )
                     canvas.restore()
                 }
                 paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
-                canvas.drawCircle(c, c, w * 0.12f, paint)
+                canvas.drawCircle(c, c, w * 0.145f, paint)
                 paint.xfermode = null
             }
             RailIcon.Folder -> {
