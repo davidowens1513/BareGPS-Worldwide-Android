@@ -76,7 +76,11 @@ class MainActivity : ComponentActivity() {
             rasterTileCacheDirectory = offlineCacheStore::rasterTileCacheDirectory,
             selectedLayerName = { mapSettings.selectedLayerName },
             showsTownlands = { mapSettings.showsTownlands },
-            downloadedOpenBareMapDirectory = worldwideMapManager::activePackageDirectory,
+            downloadedOpenBareMapDirectory = {
+                val target = map?.cameraPosition?.target
+                if (target == null) worldwideMapManager.activePackageDirectory()
+                else worldwideMapManager.packageDirectoryCovering(target.latitude, target.longitude)
+            },
         )
     }
     private val mapWorkflowController: MapWorkflowController by lazy {
@@ -1016,6 +1020,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleMapCameraIdle() {
+        if (mapSettings.selectedLayerName == "OpenBareMap") {
+            val target = map?.cameraPosition?.target
+            val coveringPackagePath = target?.let {
+                worldwideMapManager.packageDirectoryCovering(it.latitude, it.longitude)?.canonicalPath
+            }
+            if (coveringPackagePath != mapStyleResolver.appliedOpenBareMapPackagePath) {
+                mapStyleResolver.stop()
+                mapWorkflowController.applySelectedLayer()
+                return
+            }
+        }
         map?.let { mapDataMarkerRenderer.refreshZoomPresentation(it) }
         clampMapZoomIfNeeded()
         updateCurrentGridRefOverlay()
@@ -1510,10 +1525,13 @@ class MainActivity : ComponentActivity() {
     private fun showWorldwideMapRegion(region: WorldwideMapRegion) {
         mapSettings.selectedLayerName = "OpenBareMap"
         appPreferences.saveSelectedLayerName(mapSettings.selectedLayerName)
+        val opening = region.openingView()
+        map?.cameraPosition = org.maplibre.android.camera.CameraPosition.Builder()
+            .target(LatLng(opening.latitude, opening.longitude))
+            .zoom(opening.zoom)
+            .build()
         mapStyleResolver.stop()
         mapWorkflowController.applySelectedLayer()
-        val opening = region.openingView()
-        map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(opening.latitude, opening.longitude), opening.zoom))
     }
 
     private fun showFiltersDialog(): Unit = showPanelDialog("Hill Filters") {

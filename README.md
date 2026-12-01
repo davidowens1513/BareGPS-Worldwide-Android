@@ -19,6 +19,7 @@ native permission screens, document picker, notifications, and system settings.
 - Baseline MapLibre, GPX, waypoint, Go To, and recording code imported
 - Worldwide map catalogue includes all 136 current Android editions
 - Verified downloads, Wi-Fi-only default, installation, selection, and removal are wired into Settings
+- Installed OpenBareMap regions switch automatically as the map centre moves, with OpenTopoMap fallback outside downloaded coverage
 - Navigation, Files, recording and Settings surfaces follow Worldwide build 135
 - Worldwide online place search is active through Android's geocoder
 - Automatic, Irish Grid, British National Grid, ITM, Lat/Long, UTM and MGRS display and entry are implemented

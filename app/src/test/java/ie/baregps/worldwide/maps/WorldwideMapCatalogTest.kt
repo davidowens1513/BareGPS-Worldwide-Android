@@ -66,4 +66,26 @@ class WorldwideMapCatalogTest {
         assertTrue(catalog.any { it.id == "ireland" })
         assertTrue(catalog.any { it.id == "greenland-arctic-circle-trail" })
     }
+
+    @Test
+    fun `selection follows map centre rather than last opened region`() {
+        val catalog = WorldwideMapCatalog.decode(File("src/main/assets/WorldwideMapCatalog.json").readText())
+        val installed = listOf(
+            catalog.single { it.id == "us-big-bend" },
+            catalog.single { it.id == "azores" },
+        )
+
+        assertEquals("azores", WorldwideMapSelection.regionAt(37.7423, -25.67093, installed)?.id)
+        assertEquals("us-big-bend", WorldwideMapSelection.regionAt(29.35, -103.41, installed)?.id)
+        assertEquals(null, WorldwideMapSelection.regionAt(51.5, -0.12, installed))
+    }
+
+    @Test
+    fun `overlapping installed regions are selected deterministically by id`() {
+        val region = WorldwideMapCatalog.decode(azores).single()
+        val later = region.copy(id = "z-overlap", title = "Later")
+        val earlier = region.copy(id = "a-overlap", title = "Earlier")
+
+        assertEquals("a-overlap", WorldwideMapSelection.regionAt(37.74, -25.67, listOf(later, earlier))?.id)
+    }
 }

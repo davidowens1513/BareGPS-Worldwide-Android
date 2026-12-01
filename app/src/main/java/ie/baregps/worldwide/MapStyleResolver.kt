@@ -16,6 +16,8 @@ class MapStyleResolver(
 ) {
     private var localMbtilesServer: LocalMbtilesServer? = null
     private var localMbtilesBundlePath: String? = null
+    var appliedOpenBareMapPackagePath: String? = null
+        private set
 
     fun styleUriForLayer(layerName: String): String = when (layerName) {
         "OpenTopo" -> generatedRasterStyle(
@@ -148,6 +150,7 @@ class MapStyleResolver(
     private fun localRasterTileUrl(layerDisplayName: String): String {
         val layerName = when (layerDisplayName) {
             "Ireland OpenTopo" -> "OpenTopo"
+            "Worldwide OpenTopo fallback" -> "OpenTopo"
             "Ireland Standard" -> "OpenStreetMap"
             "Ireland Satellite" -> "Satellite"
             else -> selectedLayerName()
@@ -174,7 +177,19 @@ class MapStyleResolver(
     }
 
     private fun resolvedOpenBareMapStyleUri(): String {
-        val bundleDirectory = activeOpenBareMapDirectory()
+        val bundleDirectory = downloadedOpenBareMapDirectory()
+            ?.takeIf { File(it, "style.json").isFile && File(it, "manifest.json").isFile }
+        if (bundleDirectory == null) {
+            appliedOpenBareMapPackagePath = null
+            return generatedRasterStyle(
+                fileName = "Worldwide-opentopo-fallback-android.json",
+                name = "Worldwide OpenTopo fallback",
+                tileUrl = "https://tile.opentopomap.org/{z}/{x}/{y}.png",
+                attribution = "© OpenStreetMap contributors, © OpenTopoMap",
+                maxZoom = 17,
+            )
+        }
+        appliedOpenBareMapPackagePath = bundleDirectory.canonicalPath
         val server = ensureLocalTileServer()
         val style = JSONObject(File(bundleDirectory, "style.json").readText())
         val manifest = JSONObject(File(bundleDirectory, "manifest.json").readText())

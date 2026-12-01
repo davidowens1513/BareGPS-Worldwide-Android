@@ -44,6 +44,14 @@ class WorldwideMapManager(context: Context) {
 
     fun activePackageDirectory(): File? = activeRegion?.let(::installedDirectory)
 
+    fun installedRegions(): List<WorldwideMapRegion> = regions.filter(::isInstalled)
+
+    fun regionCovering(latitude: Double, longitude: Double): WorldwideMapRegion? =
+        WorldwideMapSelection.regionAt(latitude, longitude, installedRegions())
+
+    fun packageDirectoryCovering(latitude: Double, longitude: Double): File? =
+        regionCovering(latitude, longitude)?.let(::installedDirectory)
+
     fun addListener(listener: (WorldwideMapTransferState) -> Unit) {
         listeners += listener
         listener(state)

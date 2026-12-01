@@ -153,3 +153,13 @@ data class WorldwideMapRegion(
         private fun JSONArray.polygonList(): List<List<List<List<Double>>>> = List(length()) { getJSONArray(it).ringList() }
     }
 }
+
+/** Resolve coverage consistently, regardless of which region was last opened. */
+object WorldwideMapSelection {
+    fun regionAt(
+        latitude: Double,
+        longitude: Double,
+        installed: List<WorldwideMapRegion>,
+    ): WorldwideMapRegion? = installed.sortedBy(WorldwideMapRegion::id)
+        .firstOrNull { it.contains(latitude, longitude) }
+}
