@@ -1,4 +1,4 @@
-# BareGPS Ireland Android Release Candidate Readiness Report
+# BareGPS Worldwide Android Release Candidate Readiness Report
 
 Date: 2026-10-03
 
@@ -6,7 +6,7 @@ Scope: as-is review of the Android project in this repository as a candidate for
 
 ## Executive Verdict
 
-BareGPS Ireland Android is a credible release-candidate-level app for field testing and closed testing. It has a clear product identity, a useful offline-first hillwalking feature set, a substantial embedded Irish mapping and outdoor-data package, working GPX workflows, saved waypoints, route overlays, search, weather, logging, export features, and an unusually broad local test footprint for an app of this size.
+BareGPS Worldwide Android is a credible release-candidate-level app for field testing and closed testing. It has a clear product identity, a useful offline-first hillwalking feature set, a substantial embedded Irish mapping and outdoor-data package, working GPX workflows, saved waypoints, route overlays, search, weather, logging, export features, and an unusually broad local test footprint for an app of this size.
 
 It is not yet ready for a public Google Play production launch.
 
@@ -32,12 +32,12 @@ My assessment:
 
 Repository state observed on 2026-10-03:
 
-- Application ID: `ie.baregps.ireland`.
-- Namespace: `ie.baregps.ireland`.
+- Application ID: `ie.baregps.worldwide`.
+- Namespace: `ie.baregps.worldwide`.
 - `minSdk`: 24.
 - `targetSdk`: 37.
 - `compileSdk`: 37.
-- Main launcher label: `BareGPS Ireland`.
+- Main launcher label: `BareGPS Worldwide`.
 - Foreground service declared with `android:foregroundServiceType="location"`.
 - Location permissions declared: `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`.
 - Foreground service permissions declared: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`.
@@ -63,7 +63,7 @@ Recent verification commands that have passed in this workspace:
 ```text
 ./gradlew testDebugUnitTest lintDebug
 ./gradlew compileDebugAndroidTestKotlin
-./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=ie.baregps.ireland.MeanSeaLevelAltitudeInstrumentedTest,ie.baregps.ireland.RecordingForegroundServiceInstrumentedTest
+./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=ie.baregps.worldwide.MeanSeaLevelAltitudeInstrumentedTest,ie.baregps.worldwide.RecordingForegroundServiceInstrumentedTest
 ./gradlew installDebug
 ```
 
@@ -76,7 +76,7 @@ Important release-process note: the working tree currently contains uncommitted 
 
 ## Product Identity
 
-BareGPS Ireland is best understood as:
+BareGPS Worldwide is best understood as:
 
 > A privacy-conscious, offline-first Irish hillwalking map and GPX companion.
 
@@ -619,7 +619,7 @@ Source:
 
 Recommended declaration wording draft:
 
-> BareGPS Ireland uses a location foreground service only when the user explicitly starts GPX recording. The service records the user's walking track so the app can save a GPX file, calculate distance/ascent/descent/elevation, and continue recording while the screen is off or the app is not in the foreground. The service shows an ongoing notification while recording is active. The user can stop, save, or discard the recording from the app.
+> BareGPS Worldwide uses a location foreground service only when the user explicitly starts GPX recording. The service records the user's walking track so the app can save a GPX file, calculate distance/ascent/descent/elevation, and continue recording while the screen is off or the app is not in the foreground. The service shows an ongoing notification while recording is active. The user can stop, save, or discard the recording from the app.
 
 User impact if deferred/interrupted:
 
@@ -1045,7 +1045,7 @@ Tasks:
 
 Recommended first production positioning:
 
-> BareGPS Ireland is an offline-first Irish hillwalking map companion with GPX recording, waypoints, Irish Grid support, provider route starts, and local-first saved files.
+> BareGPS Worldwide is an offline-first Irish hillwalking map companion with GPX recording, waypoints, Irish Grid support, provider route starts, and local-first saved files.
 
 Do not overclaim safety. Include a disclaimer that users should carry appropriate navigation backup and should not rely solely on any single app in the hills.
 
@@ -1109,7 +1109,7 @@ For public production:
 
 ## Final Assessment
 
-BareGPS Ireland Android has crossed the line from prototype into serious product candidate. Its value is clear: it is local, practical, offline-oriented, and built around real Irish hillwalking workflows. The GPX, waypoint, map, search, route, and weather features now form a coherent app rather than a collection of experiments.
+BareGPS Worldwide Android has crossed the line from prototype into serious product candidate. Its value is clear: it is local, practical, offline-oriented, and built around real Irish hillwalking workflows. The GPX, waypoint, map, search, route, and weather features now form a coherent app rather than a collection of experiments.
 
 The work left is not mainly feature work. It is release work:
 

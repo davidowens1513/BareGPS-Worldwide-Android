@@ -4,17 +4,19 @@ plugins {
 }
 
 android {
-    namespace = "ie.baregps.ireland"
+    namespace = "ie.baregps.worldwide"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "ie.baregps.ireland"
+        applicationId = "ie.baregps.worldwide"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        // The Android port is initially targeting feature parity with the
+        // released iOS specification: BareGPS Worldwide 2.0.1 (build 135).
+        versionCode = 135
+        versionName = "2.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

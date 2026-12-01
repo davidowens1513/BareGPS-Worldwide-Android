@@ -1,4 +1,4 @@
-# BareGPS Ireland Android Standalone Project Review
+# BareGPS Worldwide Android Standalone Project Review
 
 Date: 2026-10-01
 
@@ -6,7 +6,7 @@ Scope: review of the Android project as its own app, intended for future free re
 
 ## Executive Verdict
 
-BareGPS Ireland Android is no longer just a prototype. It has a clear product idea, substantial offline mapping capability, a distinctive Irish hillwalking focus, and a surprisingly broad feature set: offline vector/raster map assets, hill/start-place datasets, provider routes, waypoints, GPX import/export/recording, search, weather, logs, filters, sharing, and several test suites.
+BareGPS Worldwide Android is no longer just a prototype. It has a clear product idea, substantial offline mapping capability, a distinctive Irish hillwalking focus, and a surprisingly broad feature set: offline vector/raster map assets, hill/start-place datasets, provider routes, waypoints, GPX import/export/recording, search, weather, logs, filters, sharing, and several test suites.
 
 It is not ready for Play Store release today.
 
@@ -216,7 +216,7 @@ Operational rule for the app: GPX recording should be stopped only by explicit u
 
 2. Keep the package identity stable.
 
-   The app has been moved away from the placeholder `com.example...` identity and now uses `applicationId = "ie.baregps.ireland"`. Treat this as permanent before any Play Store upload; changing it after release would create a separate app.
+   The app has been moved away from the placeholder `com.example...` identity and now uses `applicationId = "ie.baregps.worldwide"`. Treat this as permanent before any Play Store upload; changing it after release would create a separate app.
 
 3. Set up release signing and AAB output.
 
@@ -410,6 +410,6 @@ That is enough. The app's niche is clear.
 
 ## Overall Assessment
 
-BareGPS Ireland Android is promising and already useful. The best parts are the domain focus, offline capability, GPX workflows, Irish Grid/location handling, and real test coverage. The weakest parts are release hardening, app-size strategy, lifecycle complexity, accessibility, and the too-large activity at the centre of the app.
+BareGPS Worldwide Android is promising and already useful. The best parts are the domain focus, offline capability, GPX workflows, Irish Grid/location handling, and real test coverage. The weakest parts are release hardening, app-size strategy, lifecycle complexity, accessibility, and the too-large activity at the centre of the app.
 
 My critical take: this is a strong free-app candidate, but only if it is treated now as a product rather than a fast-moving personal build. The engineering work ahead is not glamorous. It is packaging, policy, lifecycle, accessibility, and reliability. Do that work, keep the app privacy-friendly and offline-first, and this could be a genuinely worthwhile Play Store release.

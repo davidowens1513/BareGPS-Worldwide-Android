@@ -20,13 +20,13 @@
         android:roundIcon="@mipmap/baregps_launcher_round"
         android:usesCleartextTraffic="true"
         android:supportsRtl="true"
-        android:theme="@style/Theme.BareGPSIrelandAndroid">
+        android:theme="@style/Theme.BareGPSWorldwideAndroid">
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.BareGPSIrelandAndroid.Splash"
+            android:theme="@style/Theme.BareGPSWorldwideAndroid.Splash"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

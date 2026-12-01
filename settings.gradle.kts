@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "BareGPS-Ireland-Android"
+rootProject.name = "BareGPS-Worldwide-Android"
 include(":app")

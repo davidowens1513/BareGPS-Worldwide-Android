@@ -1,12 +1,12 @@
 # iOS to Android Port Review
 
 Date: 2026-09-29  
-Android project reviewed: `/Users/davidowens/AndroidStudioProjects/BareGPSIrelandAndroid`  
+Android project reviewed: `/Users/davidowens/AndroidStudioProjects/BareGPSWorldwideAndroid`  
 iOS source of truth reviewed: `/Users/davidowens/Desktop/BareGPSIreland2.0`
 
 ## Scope
 
-This is a source-level port audit comparing the supplied iOS BareGPS Ireland app with the current Android app in this repository. I reviewed the iOS feature source, region text, map controllers, overlays, domain models, GPX/recording, caching, weather, waypoint, search, settings and data-loading code, then compared those to the Android implementation.
+This is a source-level port audit comparing the supplied iOS BareGPS Worldwide app with the current Android app in this repository. I reviewed the iOS feature source, region text, map controllers, overlays, domain models, GPX/recording, caching, weather, waypoint, search, settings and data-loading code, then compared those to the Android implementation.
 
 This is not a full manual QA run of every device state. It identifies what the Android source appears to implement, where it deliberately differs from the iOS app, and where features or behavior are missing, weaker, or likely to behave differently.
 
@@ -79,7 +79,7 @@ The iOS app also contains policy objects for viewport state, selection state, au
 
 Android implements the equivalent map chrome directly in `MainActivity.kt`:
 
-- logo and `BareGPS Ireland` title
+- logo and `BareGPS Worldwide` title
 - expanding search control
 - right rail controls
 - zoom slider
@@ -733,7 +733,7 @@ Do not do a big rewrite before the behavior is locked. Once parity is confirmed,
 
 ## Final Verdict
 
-The Android app is a substantial and credible port. It contains most of the core BareGPS Ireland product and many details from the iOS source of truth.
+The Android app is a substantial and credible port. It contains most of the core BareGPS Worldwide product and many details from the iOS source of truth.
 
 It is not yet a complete port in the strict sense. The remaining work is mostly behavioral maturity: compass accuracy, GPX file lifecycle, caching reliability, Android lifecycle edge cases, exact search/data parity, small-screen resilience and test coverage.
 

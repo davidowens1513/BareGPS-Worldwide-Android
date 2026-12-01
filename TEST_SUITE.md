@@ -1,4 +1,4 @@
-# BareGPS Ireland Android Test Suite
+# BareGPS Worldwide Android Test Suite
 
 This project now has a real starter test suite covering the highest-risk logic identified in `IOS_ANDROID_PORT_REVIEW.md`.
 
@@ -32,7 +32,7 @@ Run after a device is connected and trusted:
 ./gradlew assembleDebugAndroidTest
 adb -s <device-id> install -r app/build/outputs/apk/debug/app-debug.apk
 adb -s <device-id> install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb -s <device-id> shell am instrument -w ie.baregps.ireland.test/androidx.test.runner.AndroidJUnitRunner
+adb -s <device-id> shell am instrument -w ie.baregps.worldwide.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 Covered areas:
