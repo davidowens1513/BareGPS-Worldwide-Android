@@ -34,6 +34,7 @@ class SettingsDialogController(
     private val onClearNearestHundred: () -> Unit,
     private val onShowSnailTrail: () -> Unit,
     private val onToggleStartProvider: (StartPlaceProvider) -> Unit,
+    private val onOpenBareMapDownloads: () -> Unit,
     private val onShown: (AlertDialog) -> Unit,
 ) {
     fun show() {
@@ -73,6 +74,7 @@ class SettingsDialogController(
                 onClearNearestHundred = onClearNearestHundred,
                 onShowSnailTrail = onShowSnailTrail,
                 onToggleStartProvider = onToggleStartProvider,
+                onOpenBareMapDownloads = onOpenBareMapDownloads,
             )
         }
         onShown(dialog)

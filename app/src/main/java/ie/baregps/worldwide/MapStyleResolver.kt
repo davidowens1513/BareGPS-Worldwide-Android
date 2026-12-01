@@ -12,8 +12,10 @@ class MapStyleResolver(
     private val rasterTileCacheDirectory: () -> File,
     private val selectedLayerName: () -> String,
     private val showsTownlands: () -> Boolean,
+    private val downloadedOpenBareMapDirectory: () -> File? = { null },
 ) {
     private var localMbtilesServer: LocalMbtilesServer? = null
+    private var localMbtilesBundlePath: String? = null
 
     fun styleUriForLayer(layerName: String): String = when (layerName) {
         "OpenTopo" -> generatedRasterStyle(
@@ -44,6 +46,7 @@ class MapStyleResolver(
     fun stop() {
         localMbtilesServer?.stop()
         localMbtilesServer = null
+        localMbtilesBundlePath = null
     }
 
     private fun generatedRasterStyle(
@@ -154,8 +157,15 @@ class MapStyleResolver(
     }
 
     private fun ensureLocalTileServer(): LocalMbtilesServer {
+        val bundleDirectory = activeOpenBareMapDirectory()
+        val bundlePath = bundleDirectory.canonicalPath
+        if (localMbtilesBundlePath != bundlePath) {
+            localMbtilesServer?.stop()
+            localMbtilesServer = null
+            localMbtilesBundlePath = bundlePath
+        }
         return localMbtilesServer ?: LocalMbtilesServer(
-            bundleDirectory = assetCache.cachedAssetDirectory("OpenBareMap.bundle"),
+            bundleDirectory = bundleDirectory,
             rasterCacheDirectory = rasterTileCacheDirectory(),
         ).also {
             it.start()
@@ -164,7 +174,7 @@ class MapStyleResolver(
     }
 
     private fun resolvedOpenBareMapStyleUri(): String {
-        val bundleDirectory = assetCache.cachedAssetDirectory("OpenBareMap.bundle")
+        val bundleDirectory = activeOpenBareMapDirectory()
         val server = ensureLocalTileServer()
         val style = JSONObject(File(bundleDirectory, "style.json").readText())
         val manifest = JSONObject(File(bundleDirectory, "manifest.json").readText())
@@ -187,7 +197,7 @@ class MapStyleResolver(
             source.put("maxzoom", metadata.getValue("maxzoom").toInt())
             metadata["bounds"]?.let { source.put("bounds", JSONArray("[$it]")) }
         }
-        sources.getJSONObject("townlands").put("data", "${server.baseUrl}/files/townlands.geojson")
+        style.rewriteTownlandsSourceIfPresent("${server.baseUrl}/files/townlands.geojson")
         style.put("glyphs", "${server.baseUrl}/fonts/{fontstack}/{range}.pbf")
         NativeMapSprites.prepare(bundleDirectory)
         style.put("sprite", "${server.baseUrl}/sprites/outdoors-native")
@@ -201,6 +211,10 @@ class MapStyleResolver(
         return Uri.fromFile(target).toString()
     }
 
+    private fun activeOpenBareMapDirectory(): File =
+        downloadedOpenBareMapDirectory()?.takeIf { File(it, "style.json").isFile && File(it, "manifest.json").isFile }
+            ?: assetCache.cachedAssetDirectory("OpenBareMap.bundle")
+
     private fun String.withoutTownlands(): String {
         val style = JSONObject(this)
         style.optJSONObject("sources")?.remove("townlands")
@@ -213,4 +227,10 @@ class MapStyleResolver(
         }
         return style.toString()
     }
+}
+
+internal fun JSONObject.rewriteTownlandsSourceIfPresent(dataUrl: String) {
+    optJSONObject("sources")
+        ?.optJSONObject("townlands")
+        ?.put("data", dataUrl)
 }

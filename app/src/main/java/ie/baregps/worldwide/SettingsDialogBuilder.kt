@@ -53,7 +53,13 @@ class SettingsDialogBuilder(
         onClearNearestHundred: () -> Unit,
         onShowSnailTrail: () -> Unit,
         onToggleStartProvider: (StartPlaceProvider) -> Unit,
+        onOpenBareMapDownloads: () -> Unit,
     ) {
+        parent.card {
+            heading("OpenBareMap")
+            sectionText("Download hiking maps for offline use. Downloads use Wi-Fi by default and continue after this dialog is closed.")
+            actionLink("OpenBareMap Downloads", onOpenBareMapDownloads)
+        }
         parent.card {
             heading("Map Orientation")
             sectionText("Choose whether the map stays north-up or follows the phone heading.")

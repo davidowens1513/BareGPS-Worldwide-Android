@@ -18,7 +18,8 @@ native permission screens, document picker, notifications, and system settings.
 - Minimum Android version: Android 7.0 / API 24
 - Baseline MapLibre, GPX, waypoint, Go To, and recording code imported
 - Ireland's bundled OpenBareMap is retained temporarily as a development map
-- Worldwide map catalogue/download and iOS parity conversion are in progress
+- Worldwide map catalogue includes all 136 current Android editions
+- Verified downloads, Wi-Fi-only default, installation, selection, and removal are wired into Settings
 
 Ireland-specific hills, logging, trail starts, and weather are inherited only
 as temporary bootstrap code. They are not intended to remain in Worldwide.

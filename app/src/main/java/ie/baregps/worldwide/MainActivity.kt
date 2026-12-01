@@ -29,6 +29,9 @@ import ie.baregps.worldwide.data.Peak
 import ie.baregps.worldwide.data.StartPlace
 import ie.baregps.worldwide.data.StartPlaceProvider
 import ie.baregps.worldwide.core.bearingDegrees as coreBearingDegrees
+import ie.baregps.worldwide.maps.WorldwideMapDownloadsDialog
+import ie.baregps.worldwide.maps.WorldwideMapManager
+import ie.baregps.worldwide.maps.WorldwideMapRegion
 import org.maplibre.android.MapLibre
 import org.maplibre.android.annotations.IconFactory
 import org.maplibre.android.annotations.Marker
@@ -60,6 +63,7 @@ class MainActivity : ComponentActivity() {
     private var map: MapLibreMap? = null
     private lateinit var data: BareGpsData
     private val assetCache by lazy { AssetCache(this) }
+    private val worldwideMapManager by lazy { WorldwideMapManager(this) }
     private val offlineCacheStore by lazy { OfflineCacheStore(filesDir, appPreferences) }
     private val mapStyleResolver by lazy {
         MapStyleResolver(
@@ -68,6 +72,7 @@ class MainActivity : ComponentActivity() {
             rasterTileCacheDirectory = offlineCacheStore::rasterTileCacheDirectory,
             selectedLayerName = { mapSettings.selectedLayerName },
             showsTownlands = { mapSettings.showsTownlands },
+            downloadedOpenBareMapDirectory = worldwideMapManager::activePackageDirectory,
         )
     }
     private val mapWorkflowController: MapWorkflowController by lazy {
@@ -89,6 +94,12 @@ class MainActivity : ComponentActivity() {
             handleMapClick = ::handleMapClick,
             showMapPointActions = ::showMapPointActions,
             handleMapCameraIdle = ::handleMapCameraIdle,
+            initialCameraTarget = {
+                worldwideMapManager.activeRegion?.openingView()?.let { LatLng(it.latitude, it.longitude) }
+            },
+            initialCameraZoom = {
+                worldwideMapManager.activeRegion?.openingView()?.zoom ?: 12.0
+            },
         )
     }
     private val mapOverlayRefreshController: MapOverlayRefreshController by lazy {
@@ -609,6 +620,7 @@ class MainActivity : ComponentActivity() {
             onClearNearestHundred = ::confirmClearNearestHundredConfiguration,
             onShowSnailTrail = settingsWorkflowController::toggleSnailTrailVisibility,
             onToggleStartProvider = settingsWorkflowController::toggleStartProviderVisibility,
+            onOpenBareMapDownloads = ::showOpenBareMapDownloads,
             onShown = { latestPanelDialog = it },
         )
     }
@@ -1499,6 +1511,24 @@ class MainActivity : ComponentActivity() {
         cachingDialogController.show { latestPanelDialog = it }
     }
 
+    private fun showOpenBareMapDownloads() {
+        latestPanelDialog?.dismiss()
+        WorldwideMapDownloadsDialog(
+            context = this,
+            manager = worldwideMapManager,
+            onShowRegion = ::showWorldwideMapRegion,
+        ).show()
+    }
+
+    private fun showWorldwideMapRegion(region: WorldwideMapRegion) {
+        mapSettings.selectedLayerName = "OpenBareMap"
+        appPreferences.saveSelectedLayerName(mapSettings.selectedLayerName)
+        mapStyleResolver.stop()
+        mapWorkflowController.applySelectedLayer()
+        val opening = region.openingView()
+        map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(opening.latitude, opening.longitude), opening.zoom))
+    }
+
     private fun showFiltersDialog(): Unit = showPanelDialog("Hill Filters") {
         val views = filterDialogBuilder.build(
             parent = this,
@@ -1986,6 +2016,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         mapView.onStart()
+        worldwideMapManager.startMonitoring()
         val filter = IntentFilter(RecordingForegroundService.ACTION_POINT_RECORDED)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(recordingPointReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -2013,6 +2044,7 @@ class MainActivity : ComponentActivity() {
     }
     override fun onStop() {
         runCatching { unregisterReceiver(recordingPointReceiver) }
+        worldwideMapManager.stopMonitoring()
         mapView.onStop()
         super.onStop()
     }
@@ -2023,6 +2055,7 @@ class MainActivity : ComponentActivity() {
         stopSnailTrailUpdates()
         stopGpsReadinessUpdates()
         mapStyleResolver.stop()
+        worldwideMapManager.close()
         mapView.onDestroy()
         super.onDestroy()
     }

@@ -27,6 +27,8 @@ class MapWorkflowController(
     private val handleMapClick: (LatLng) -> Boolean,
     private val showMapPointActions: (LatLng) -> Unit,
     private val handleMapCameraIdle: () -> Unit,
+    private val initialCameraTarget: () -> LatLng? = { null },
+    private val initialCameraZoom: () -> Double = { 12.0 },
 ) {
     fun configure(mapLibreMap: MapLibreMap) {
         configureUi(mapLibreMap)
@@ -58,15 +60,15 @@ class MapWorkflowController(
         mapLibreMap.uiSettings.isLogoEnabled = false
         mapLibreMap.uiSettings.isAttributionEnabled = false
         applyMapGestureLock()
-        mapLibreMap.setMinZoomPreference(6.0)
+        mapLibreMap.setMinZoomPreference(2.0)
         mapLibreMap.setMaxZoomPreference(maximumUsableZoom())
-        mapLibreMap.setLatLngBoundsForCameraTarget(IRELAND_CAMERA_BOUNDS)
+        mapLibreMap.setLatLngBoundsForCameraTarget(WORLD_CAMERA_BOUNDS)
     }
 
     private fun setInitialCamera(mapLibreMap: MapLibreMap) {
         mapLibreMap.cameraPosition = CameraPosition.Builder()
-            .target(LatLng(51.999471, -9.742687))
-            .zoom(12.0)
+            .target(initialCameraTarget() ?: LatLng(51.999471, -9.742687))
+            .zoom(initialCameraZoom())
             .build()
     }
 
@@ -96,11 +98,11 @@ class MapWorkflowController(
 
     private companion object {
         private val IRISH_GRID_LAYER_IDS = listOf("irish-grid-1km", "irish-grid-10km", "irish-grid-labels")
-        private val IRELAND_CAMERA_BOUNDS: LatLngBounds = LatLngBounds.from(
-            55.70,
-            -5.20,
-            51.10,
-            -11.00,
+        private val WORLD_CAMERA_BOUNDS: LatLngBounds = LatLngBounds.from(
+            85.0,
+            180.0,
+            -85.0,
+            -180.0,
         )
     }
 }

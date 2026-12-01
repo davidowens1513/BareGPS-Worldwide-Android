@@ -1,0 +1,246 @@
+package ie.baregps.worldwide.maps
+
+import android.app.DownloadManager
+import android.content.Context
+import android.net.Uri
+import android.os.Environment
+import android.os.Handler
+import android.os.Looper
+import org.json.JSONObject
+import java.io.File
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+
+sealed interface WorldwideMapTransferState {
+    data object Idle : WorldwideMapTransferState
+    data class Downloading(val regionId: String, val progress: Double, val status: String) : WorldwideMapTransferState
+    data class Installing(val regionId: String, val progress: Double) : WorldwideMapTransferState
+    data class Complete(val regionId: String, val message: String) : WorldwideMapTransferState
+    data class Failed(val regionId: String?, val message: String) : WorldwideMapTransferState
+}
+
+class WorldwideMapManager(context: Context) {
+    private val appContext = context.applicationContext
+    private val preferences = appContext.getSharedPreferences("worldwide_maps", Context.MODE_PRIVATE)
+    private val downloads = appContext.getSystemService(DownloadManager::class.java)
+    private val handler = Handler(Looper.getMainLooper())
+    private val installer = Executors.newSingleThreadExecutor()
+    private val installing = AtomicBoolean(false)
+    private val listeners = LinkedHashSet<(WorldwideMapTransferState) -> Unit>()
+    private var monitoring = false
+
+    val regions: List<WorldwideMapRegion> = WorldwideMapCatalog.load(appContext.assets)
+    var state: WorldwideMapTransferState = WorldwideMapTransferState.Idle
+        private set
+
+    var wiFiOnly: Boolean
+        get() = preferences.getBoolean(KEY_WIFI_ONLY, true)
+        set(value) {
+            if (activeDownloadId() == null) preferences.edit().putBoolean(KEY_WIFI_ONLY, value).apply()
+        }
+
+    val activeRegion: WorldwideMapRegion?
+        get() = preferences.getString(KEY_ACTIVE_REGION, null)?.let(::region)
+
+    fun activePackageDirectory(): File? = activeRegion?.let(::installedDirectory)
+
+    fun addListener(listener: (WorldwideMapTransferState) -> Unit) {
+        listeners += listener
+        listener(state)
+    }
+
+    fun removeListener(listener: (WorldwideMapTransferState) -> Unit) {
+        listeners -= listener
+    }
+
+    fun startMonitoring() {
+        if (monitoring) return
+        monitoring = true
+        poll()
+    }
+
+    fun stopMonitoring() {
+        monitoring = false
+        handler.removeCallbacksAndMessages(MONITOR_TOKEN)
+    }
+
+    fun isInstalled(region: WorldwideMapRegion): Boolean = installedDirectory(region)?.let {
+        installedSha(region.id) == region.sha256 &&
+            File(it, "manifest.json").isFile && File(it, "style.json").isFile
+    } == true
+
+    fun hasUpdate(region: WorldwideMapRegion): Boolean =
+        installedDirectory(region) != null && installedSha(region.id) != region.sha256
+
+    fun select(region: WorldwideMapRegion): Boolean {
+        val directory = installedDirectory(region) ?: return false
+        if (!directory.isDirectory) return false
+        preferences.edit().putString(KEY_ACTIVE_REGION, region.id).apply()
+        return true
+    }
+
+    fun download(region: WorldwideMapRegion) {
+        if (activeDownloadId() != null || installing.get()) return
+        val storage = appContext.filesDir
+        val required = region.bytes * 3 + 100_000_000L
+        if (storage.usableSpace <= required) {
+            update(WorldwideMapTransferState.Failed(region.id, "Free at least ${formatBytes(region.bytes * 3)} before downloading this map."))
+            return
+        }
+        val directory = appContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+            ?: return update(WorldwideMapTransferState.Failed(region.id, "Map download storage is unavailable."))
+        val file = File(directory, "${region.id}-${region.sha256.take(12)}.zip")
+        if (file.exists() && !file.delete()) {
+            update(WorldwideMapTransferState.Failed(region.id, "The previous temporary download could not be replaced."))
+            return
+        }
+        val request = DownloadManager.Request(Uri.parse(region.url))
+            .setTitle("BareGPS Worldwide — ${region.title}")
+            .setDescription("OpenBareMap ${region.version}")
+            .setAllowedOverMetered(!wiFiOnly)
+            .setAllowedOverRoaming(false)
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            .setDestinationInExternalFilesDir(appContext, Environment.DIRECTORY_DOWNLOADS, file.name)
+        if (wiFiOnly) request.setAllowedNetworkTypes(DownloadManager.Request.NETWORK_WIFI)
+        val id = downloads.enqueue(request)
+        preferences.edit()
+            .putLong(KEY_DOWNLOAD_ID, id)
+            .putString(KEY_DOWNLOAD_REGION, region.id)
+            .putString(KEY_DOWNLOAD_PATH, file.absolutePath)
+            .apply()
+        update(WorldwideMapTransferState.Downloading(region.id, 0.0, if (wiFiOnly) "Waiting for Wi-Fi" else "Starting download"))
+        poll()
+    }
+
+    fun cancel() {
+        val id = activeDownloadId() ?: return
+        downloads.remove(id)
+        val regionId = preferences.getString(KEY_DOWNLOAD_REGION, null)
+        File(preferences.getString(KEY_DOWNLOAD_PATH, "").orEmpty()).takeIf(File::isFile)?.delete()
+        clearTransfer()
+        update(WorldwideMapTransferState.Failed(regionId, "Download cancelled"))
+    }
+
+    fun remove(region: WorldwideMapRegion) {
+        val directory = installedDirectory(region)
+        preferences.edit().remove(installedKey(region.id)).apply()
+        if (preferences.getString(KEY_ACTIVE_REGION, null) == region.id) {
+            preferences.edit().remove(KEY_ACTIVE_REGION).apply()
+        }
+        if (directory != null && regions.none { it.id != region.id && installedDirectory(it) == directory }) {
+            directory.deleteRecursively()
+        }
+        update(WorldwideMapTransferState.Idle)
+    }
+
+    fun close() {
+        stopMonitoring()
+        installer.shutdown()
+    }
+
+    private fun poll() {
+        handler.removeCallbacksAndMessages(MONITOR_TOKEN)
+        val id = activeDownloadId()
+        if (id != null && !installing.get()) query(id)
+        if (monitoring && (id != null || installing.get())) {
+            handler.postAtTime({ poll() }, MONITOR_TOKEN, android.os.SystemClock.uptimeMillis() + 750)
+        }
+    }
+
+    private fun query(downloadId: Long) {
+        val regionId = preferences.getString(KEY_DOWNLOAD_REGION, null) ?: return clearTransfer()
+        val region = region(regionId) ?: return fail(regionId, "The downloaded map is no longer in the catalogue.")
+        downloads.query(DownloadManager.Query().setFilterById(downloadId))?.use { cursor ->
+            if (!cursor.moveToFirst()) return fail(regionId, "Android could not find the map download.")
+            val status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+            val downloaded = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+            val total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)).takeIf { it > 0 } ?: region.bytes
+            when (status) {
+                DownloadManager.STATUS_PENDING -> update(WorldwideMapTransferState.Downloading(regionId, 0.0, if (wiFiOnly) "Waiting for Wi-Fi" else "Waiting"))
+                DownloadManager.STATUS_PAUSED -> update(WorldwideMapTransferState.Downloading(regionId, fraction(downloaded, total), "Download paused by Android"))
+                DownloadManager.STATUS_RUNNING -> update(WorldwideMapTransferState.Downloading(regionId, fraction(downloaded, total), "Downloading"))
+                DownloadManager.STATUS_SUCCESSFUL -> install(region)
+                DownloadManager.STATUS_FAILED -> {
+                    val reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+                    fail(regionId, "Map download failed (Android reason $reason).")
+                }
+            }
+        }
+    }
+
+    private fun install(region: WorldwideMapRegion) {
+        if (!installing.compareAndSet(false, true)) return
+        update(WorldwideMapTransferState.Installing(region.id, 0.0))
+        val downloadFile = File(preferences.getString(KEY_DOWNLOAD_PATH, "").orEmpty())
+        installer.execute {
+            try {
+                val installed = OpenBareMapIntegrationBundle.install(
+                    bundle = downloadFile,
+                    region = region,
+                    storage = File(appContext.filesDir, "worldwide_maps/packages"),
+                ) { bytes, total -> handler.post { update(WorldwideMapTransferState.Installing(region.id, fraction(bytes, total))) } }
+                val record = JSONObject()
+                    .put("directory", installed.absolutePath)
+                    .put("sha256", region.sha256)
+                    .put("version", region.version)
+                preferences.edit()
+                    .putString(installedKey(region.id), record.toString())
+                    .putString(KEY_ACTIVE_REGION, region.id)
+                    .apply()
+                downloadFile.delete()
+                clearTransfer()
+                handler.post { update(WorldwideMapTransferState.Complete(region.id, "${region.title} installed")) }
+            } catch (failure: Exception) {
+                clearTransfer()
+                handler.post { update(WorldwideMapTransferState.Failed(region.id, failure.message ?: "Map installation failed")) }
+            } finally {
+                installing.set(false)
+                if (monitoring) handler.post { poll() }
+            }
+        }
+    }
+
+    private fun installedDirectory(region: WorldwideMapRegion): File? {
+        val text = preferences.getString(installedKey(region.id), null) ?: return null
+        return runCatching { File(JSONObject(text).getString("directory")) }.getOrNull()?.takeIf(File::isDirectory)
+    }
+
+    private fun installedSha(regionId: String): String? {
+        val text = preferences.getString(installedKey(regionId), null) ?: return null
+        return runCatching { JSONObject(text).getString("sha256") }.getOrNull()
+    }
+
+    private fun activeDownloadId(): Long? = preferences.getLong(KEY_DOWNLOAD_ID, -1L).takeIf { it >= 0 }
+    private fun region(id: String): WorldwideMapRegion? = regions.firstOrNull { it.id == id }
+
+    private fun fail(regionId: String?, message: String) {
+        clearTransfer()
+        update(WorldwideMapTransferState.Failed(regionId, message))
+    }
+
+    private fun clearTransfer() {
+        preferences.edit().remove(KEY_DOWNLOAD_ID).remove(KEY_DOWNLOAD_REGION).remove(KEY_DOWNLOAD_PATH).apply()
+    }
+
+    private fun update(newState: WorldwideMapTransferState) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            handler.post { update(newState) }
+            return
+        }
+        state = newState
+        listeners.toList().forEach { it(newState) }
+    }
+
+    private fun fraction(value: Long, total: Long): Double = if (total <= 0) 0.0 else (value.toDouble() / total).coerceIn(0.0, 1.0)
+    private fun installedKey(regionId: String) = "installed_$regionId"
+    private fun formatBytes(bytes: Long): String = android.text.format.Formatter.formatShortFileSize(appContext, bytes)
+
+    private companion object {
+        private val MONITOR_TOKEN = Any()
+        private const val KEY_WIFI_ONLY = "wifi_only"
+        private const val KEY_ACTIVE_REGION = "active_region"
+        private const val KEY_DOWNLOAD_ID = "download_id"
+        private const val KEY_DOWNLOAD_REGION = "download_region"
+        private const val KEY_DOWNLOAD_PATH = "download_path"
+    }
+}
