@@ -1,12 +1,19 @@
 package ie.baregps.worldwide
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
 import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
 import android.widget.LinearLayout
+import android.widget.Spinner
 import android.widget.TextView
 import androidx.core.view.setPadding
+import ie.baregps.worldwide.core.GridCoordinateSystem
 
 class SettingsDialogBuilder(
     private val context: Context,
@@ -17,7 +24,7 @@ class SettingsDialogBuilder(
 
     fun build(
         parent: LinearLayout,
-        selectedCoordinateSystemTitle: String,
+        selectedCoordinateSystem: GridCoordinateSystem?,
         selectedMapOrientationDescription: String,
         isMapInteractionLocked: Boolean,
         showsIrishGrid: Boolean,
@@ -29,6 +36,7 @@ class SettingsDialogBuilder(
         selectedTrackRecordingDescription: String,
         onTrackRecordingDescriptionView: (TextView) -> Unit,
         addMapOrientationSegmented: LinearLayout.() -> Unit,
+        addGridOpacitySegmented: LinearLayout.() -> Unit,
         addMarkerColorRow: LinearLayout.(String, MarkerColorOption) -> Unit,
         addTrackRecordingQualitySegmented: LinearLayout.() -> Unit,
         onMapInteractionLock: () -> Unit,
@@ -36,12 +44,17 @@ class SettingsDialogBuilder(
         onOpenBareMapDetail: (OpenBareMapDetail) -> Unit,
         onShowSnailTrail: () -> Unit,
         onOpenBareMapDownloads: () -> Unit,
-        onChooseCoordinateSystem: () -> Unit,
+        onCoordinateSystemSelected: (GridCoordinateSystem?) -> Unit,
     ) {
         parent.card {
             heading("Grid Reference")
             sectionText("Choose the coordinate format shown on the map and in waypoint details.")
-            actionLink(selectedCoordinateSystemTitle, onChooseCoordinateSystem)
+            coordinateSystemDropdown(selectedCoordinateSystem, onCoordinateSystemSelected)
+        }
+        parent.card {
+            heading("Grid Opacity")
+            sectionText("Choose the background opacity of the recording metrics grid and the current-position information grid.")
+            addGridOpacitySegmented()
         }
         parent.card {
             heading("Map Orientation")
@@ -121,6 +134,51 @@ class SettingsDialogBuilder(
 
     private fun LinearLayout.sectionText(text: String): TextView {
         return dialogTextBuilder.sectionText(this, text)
+    }
+
+    private fun LinearLayout.coordinateSystemDropdown(
+        selected: GridCoordinateSystem?,
+        onSelected: (GridCoordinateSystem?) -> Unit,
+    ) {
+        val choices = listOf<GridCoordinateSystem?>(null) + GridCoordinateSystem.entries
+        val titles = choices.map { it?.title ?: "Automatic" }
+        var currentSelection = selected
+        val adapter = object : ArrayAdapter<String>(context, android.R.layout.simple_spinner_item, titles) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
+                (super.getView(position, convertView, parent) as TextView).apply {
+                    textSize = 14f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(Color.BLACK)
+                    setPadding(dp(12), dp(10), dp(12), dp(10))
+                }
+
+            override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View =
+                (super.getDropDownView(position, convertView, parent) as TextView).apply {
+                    textSize = 14f
+                    setTextColor(Color.BLACK)
+                    setPadding(dp(16), dp(12), dp(16), dp(12))
+                }
+        }.apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        val spinner = Spinner(context, Spinner.MODE_DROPDOWN).apply {
+            this.adapter = adapter
+            contentDescription = "Grid Reference format"
+            minimumHeight = dp(44)
+            backgroundTintList = ColorStateList.valueOf(blue)
+            setSelection(choices.indexOf(selected).coerceAtLeast(0), false)
+            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    val choice = choices[position]
+                    if (choice == currentSelection) return
+                    currentSelection = choice
+                    onSelected(choice)
+                }
+
+                override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+            }
+        }
+        addView(spinner, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
     }
 
     private fun LinearLayout.checkboxRow(

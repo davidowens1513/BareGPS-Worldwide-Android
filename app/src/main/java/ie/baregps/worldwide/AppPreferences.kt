@@ -17,6 +17,13 @@ class AppPreferences(private val preferences: SharedPreferences) {
         }.apply()
     }
 
+    fun loadGridOpacity(): GridOpacity =
+        GridOpacity.fromRaw(preferences.getString(KEY_GRID_OPACITY, null))
+
+    fun saveGridOpacity(opacity: GridOpacity) {
+        preferences.edit().putString(KEY_GRID_OPACITY, opacity.raw).apply()
+    }
+
     fun loadLoggedPeakIds(): Set<String> =
         preferences.getStringSet(KEY_LOGGED_PEAK_IDS, emptySet()).orEmpty().toSet()
 
@@ -241,13 +248,13 @@ class AppPreferences(private val preferences: SharedPreferences) {
         preferences.edit().putString(KEY_SELECTED_SUMMARY_SCHEMA, value.raw).apply()
     }
 
-    fun loadMapGestureLockEnabled(): Boolean = preferences.getBoolean(KEY_MAP_GESTURE_LOCK_ENABLED, false)
-
-    fun saveMapGestureLockEnabled(value: Boolean) {
-        preferences.edit().putBoolean(KEY_MAP_GESTURE_LOCK_ENABLED, value).apply()
+    fun loadMapInteractionLocked(): Boolean {
+        preferences.edit()
+            .remove(KEY_MAP_INTERACTION_LOCKED)
+            .remove(KEY_MAP_GESTURE_LOCK_ENABLED)
+            .apply()
+        return false
     }
-
-    fun loadMapInteractionLocked(): Boolean = preferences.getBoolean(KEY_MAP_INTERACTION_LOCKED, false)
 
     fun saveMapInteractionLocked(value: Boolean) {
         preferences.edit().putBoolean(KEY_MAP_INTERACTION_LOCKED, value).apply()
@@ -408,6 +415,7 @@ class AppPreferences(private val preferences: SharedPreferences) {
     private companion object {
         private const val KEY_SAVED_WAYPOINTS = "savedWaypoints"
         private const val KEY_COORDINATE_SYSTEM = "worldwideCoordinateSystem"
+        private const val KEY_GRID_OPACITY = "gridOpacity"
         private const val KEY_WAYPOINT_COLLECTIONS = "worldwideWaypointCollections"
         private const val KEY_SELECTED_WAYPOINT_COLLECTION = "worldwideSelectedWaypointCollection"
         private const val KEY_SHOW_ALL_WAYPOINT_COLLECTIONS = "worldwideShowAllCollections"

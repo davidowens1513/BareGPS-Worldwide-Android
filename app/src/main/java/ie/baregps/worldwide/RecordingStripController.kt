@@ -16,6 +16,7 @@ class RecordingStripController(
     private val dp: (Int) -> Int,
     private val dpFloat: (Float) -> Float,
     private val borderRect: (Int, Int, Float, Float) -> Drawable,
+    private val gridBackgroundAlpha: () -> Int,
     private val showRecordingDialog: () -> Unit,
 ) {
     var stripView: LinearLayout? = null
@@ -30,7 +31,7 @@ class RecordingStripController(
     fun createView(): LinearLayout {
         val strip = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
-            background = borderRect(Color.argb(105, 255, 255, 255), Color.argb(230, 0, 0, 0), 1.4f, 0f)
+            background = recordingGridBackground()
             setOnLongClickListener {
                 showRecordingDialog()
                 true
@@ -80,8 +81,15 @@ class RecordingStripController(
         controlLabel.setTextColor(if (isRecording) Color.rgb(218, 55, 48) else Color.BLACK)
     }
 
+    fun applyGridOpacity() {
+        stripView?.background = recordingGridBackground()
+    }
+
     fun stripWidthDp(screenWidthDp: Float): Int =
         (screenWidthDp - 124f).roundToInt().coerceIn(226, 286)
+
+    private fun recordingGridBackground(): Drawable =
+        borderRect(Color.argb(gridBackgroundAlpha(), 255, 255, 255), Color.argb(230, 0, 0, 0), 1.4f, 0f)
 
     private fun compactRecordingValueLabel(): TextView =
         TextView(context).apply {

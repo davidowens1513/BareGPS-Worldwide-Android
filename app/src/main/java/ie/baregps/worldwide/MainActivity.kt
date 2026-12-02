@@ -296,6 +296,7 @@ class MainActivity : ComponentActivity() {
             roundedRect = ::roundedRect,
             borderRect = ::borderRect,
             attributionButtonBackground = ::attributionButtonBackground,
+            gridBackgroundAlpha = { mapSettings.gridOpacity.backgroundAlpha },
             onClearSelectedTrail = { calloutWorkflowController.clearSelectedTrail() },
             onShowMapAttribution = ::showMapAttributionDialog,
         )
@@ -306,6 +307,7 @@ class MainActivity : ComponentActivity() {
             dp = ::dp,
             dpFloat = ::dp,
             borderRect = ::borderRect,
+            gridBackgroundAlpha = { mapSettings.gridOpacity.backgroundAlpha },
             showRecordingDialog = ::showGpxDialog,
         )
     }
@@ -497,8 +499,8 @@ class MainActivity : ComponentActivity() {
             recordingActions = ::recordingActions,
             recordingState = { recordingSession.state },
             hasTrackPoints = { recordingSession.hasTrackPoints },
-            isMapGestureLockEnabled = { mapSettings.isGestureLockEnabled },
-            onGestureLock = ::toggleRecordingGestureLock,
+            isMapInteractionLocked = { mapSettings.isInteractionLocked },
+            onMapInteractionLock = { settingsWorkflowController.toggleMapInteractionLock() },
         )
     }
     private val filesDialogBuilder by lazy { FilesDialogBuilder(this, ::dp, blue) }
@@ -585,10 +587,13 @@ class MainActivity : ComponentActivity() {
             startPlaceFilterState = startPlaceFilterState,
             appPreferences = appPreferences,
             applyMapGestureLock = ::applyMapGestureLock,
+            isRecording = { recordingSession.isRecording },
+            recenterForRecording = ::recenterForActiveRecordingLock,
             refreshPeakMarkers = mapOverlayRefreshController::refreshPeakMarkers,
             refreshStartMarkers = mapOverlayRefreshController::refreshStartMarkers,
             dismissActiveCallout = calloutWorkflowController::dismiss,
             applyIrishGridVisibility = ::applyIrishGridVisibility,
+            applyGridOpacity = ::applyGridOpacity,
             applyOpenBareMapDetailVisibility = ::applyOpenBareMapDetailVisibility,
             applySelectedLayer = ::applySelectedLayer,
             startSnailTrailUpdatesIfAllowed = ::startSnailTrailUpdatesIfAllowed,
@@ -606,9 +611,10 @@ class MainActivity : ComponentActivity() {
             settingsDialogBuilder = settingsDialogBuilder,
             mapSettings = mapSettings,
             appSelectionState = appSelectionState,
-            selectedCoordinateSystemTitle = { WorldwideCoordinates.selectedTitle(appPreferences) },
+            selectedCoordinateSystem = { appPreferences.loadCoordinateSystem() },
             onMapOrientationDescriptionView = { mapOrientationDescriptionView = it },
             addMapOrientationSegmented = { mapOrientationSegmented() },
+            addGridOpacitySegmented = { gridOpacitySegmented() },
             addMarkerColorRow = { groupTitle, option -> markerColorRow(groupTitle, option) },
             addTrackRecordingQualitySegmented = { trackRecordingQualitySegmented() },
             onTrackRecordingDescriptionView = { trackRecordingDescriptionView = it },
@@ -617,7 +623,7 @@ class MainActivity : ComponentActivity() {
             onOpenBareMapDetail = settingsWorkflowController::toggleOpenBareMapDetail,
             onShowSnailTrail = settingsWorkflowController::toggleSnailTrailVisibility,
             onOpenBareMapDownloads = ::showOpenBareMapDownloads,
-            onChooseCoordinateSystem = ::showCoordinateSystemDialog,
+            onCoordinateSystemSelected = ::selectCoordinateSystem,
             onShown = { latestPanelDialog = it },
         )
     }
@@ -1274,17 +1280,18 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun applyMapGestureLock() {
-        val gesturesEnabled = MapInteractionPolicy.gesturesEnabled(
-            isInteractionLocked = mapSettings.isInteractionLocked,
-            isRecording = recordingSession.isRecording,
-            isRecordingGestureLockEnabled = mapSettings.isGestureLockEnabled,
-        )
+        val gesturesEnabled = MapInteractionPolicy.gesturesEnabled(mapSettings.isInteractionLocked)
         map?.uiSettings?.apply {
             setScrollGesturesEnabled(gesturesEnabled)
             setZoomGesturesEnabled(gesturesEnabled)
             setRotateGesturesEnabled(gesturesEnabled)
             setTiltGesturesEnabled(gesturesEnabled)
         }
+    }
+
+    private fun recenterForActiveRecordingLock() {
+        val location = locationTrailWorkflowController.latestFreshLocation() ?: latestKnownLocation ?: return
+        recenterOnLocation(location)
     }
 
     private fun discardTrailRecording() =
@@ -1643,12 +1650,6 @@ class MainActivity : ComponentActivity() {
     private fun recordingActions(): List<RecordingAction> =
         recordingActionFactory.actions()
 
-    private fun toggleRecordingGestureLock() {
-        mapSettings.isGestureLockEnabled = !mapSettings.isGestureLockEnabled
-        appPreferences.saveMapGestureLockEnabled(mapSettings.isGestureLockEnabled)
-        applyMapGestureLock()
-    }
-
     private fun launchGpxImport() {
         importsWaypointCollection = false
         gpxImportLauncher.launch(arrayOf("application/gpx+xml", "application/xml", "text/xml", "*/*"))
@@ -1847,23 +1848,10 @@ class MainActivity : ComponentActivity() {
 
     private fun showSettingsDialog() = settingsDialogController.show()
 
-    private fun showCoordinateSystemDialog() {
-        latestPanelDialog?.dismiss()
-        val selected = appPreferences.loadCoordinateSystem()
-        val choices = listOf<GridCoordinateSystem?>(null) + GridCoordinateSystem.entries
-        latestPanelDialog = panelDialogHost.showActionDialog(
-            title = "Coordinate Format",
-            message = "Automatic uses the local grid in Ireland and Britain, and latitude/longitude elsewhere.",
-            actions = choices.map { system ->
-                val title = system?.title ?: "Automatic"
-                PanelDialogAction(if (system == selected) "✓ $title" else title) {
-                    appPreferences.saveCoordinateSystem(system)
-                    updateCurrentGridRefOverlay()
-                    reloadSavedWaypointMarkers()
-                    showSettingsDialog()
-                }
-            },
-        )
+    private fun selectCoordinateSystem(system: GridCoordinateSystem?) {
+        appPreferences.saveCoordinateSystem(system)
+        updateCurrentGridRefOverlay()
+        reloadSavedWaypointMarkers()
     }
 
     private fun showGoToCoordinatesDialog() {
@@ -1960,6 +1948,16 @@ class MainActivity : ComponentActivity() {
                 settingsWorkflowController.selectMapOrientationMode(mode)
                 mapOrientationDescriptionView?.text = mapSettings.selectedOrientationMode.description
             },
+        )
+    }
+
+    private fun LinearLayout.gridOpacitySegmented() {
+        settingsControlBuilder.segmented(
+            parent = this,
+            options = GridOpacity.entries,
+            selected = mapSettings.gridOpacity,
+            title = { it.title },
+            onSelected = settingsWorkflowController::selectGridOpacity,
         )
     }
 
@@ -2238,6 +2236,16 @@ class MainActivity : ComponentActivity() {
 
     private fun applyIrishGridVisibility() {
         mapWorkflowController.applyIrishGridVisibility()
+    }
+
+    private fun applyGridOpacity() {
+        recordingStripController.applyGridOpacity()
+        if (::currentGridRefLabel.isInitialized) {
+            currentGridRefLabel.background = roundedRect(
+                Color.argb(mapSettings.gridOpacity.backgroundAlpha, 255, 255, 255),
+                dp(10).toFloat(),
+            )
+        }
     }
 
     private fun applyOpenBareMapDetailVisibility() {

@@ -7,41 +7,18 @@ import org.junit.Test
 class MapInteractionPolicyTest {
     @Test
     fun gesturesAreEnabledWhenNoLocksApply() {
-        assertTrue(
-            MapInteractionPolicy.gesturesEnabled(
-                isInteractionLocked = false,
-                isRecording = false,
-                isRecordingGestureLockEnabled = false,
-            )
-        )
+        assertTrue(MapInteractionPolicy.gesturesEnabled(isInteractionLocked = false))
     }
 
     @Test
     fun globalInteractionLockDisablesGestures() {
-        assertFalse(
-            MapInteractionPolicy.gesturesEnabled(
-                isInteractionLocked = true,
-                isRecording = false,
-                isRecordingGestureLockEnabled = false,
-            )
-        )
+        assertFalse(MapInteractionPolicy.gesturesEnabled(isInteractionLocked = true))
     }
 
     @Test
-    fun recordingGestureLockOnlyDisablesGesturesDuringRecording() {
-        assertTrue(
-            MapInteractionPolicy.gesturesEnabled(
-                isInteractionLocked = false,
-                isRecording = false,
-                isRecordingGestureLockEnabled = true,
-            )
-        )
-        assertFalse(
-            MapInteractionPolicy.gesturesEnabled(
-                isInteractionLocked = false,
-                isRecording = true,
-                isRecordingGestureLockEnabled = true,
-            )
-        )
+    fun lockingRecentersOnlyWhenAnActiveRecordingWasPreviouslyUnlocked() {
+        assertTrue(MapInteractionPolicy.shouldRecenterWhenLocking(isCurrentlyLocked = false, isRecording = true))
+        assertFalse(MapInteractionPolicy.shouldRecenterWhenLocking(isCurrentlyLocked = false, isRecording = false))
+        assertFalse(MapInteractionPolicy.shouldRecenterWhenLocking(isCurrentlyLocked = true, isRecording = true))
     }
 }

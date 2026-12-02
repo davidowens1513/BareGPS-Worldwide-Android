@@ -12,8 +12,8 @@ class GpxHandlingDialogController(
     private val recordingActions: () -> List<RecordingAction>,
     private val recordingState: () -> RecordingState,
     private val hasTrackPoints: () -> Boolean,
-    private val isMapGestureLockEnabled: () -> Boolean,
-    private val onGestureLock: () -> Unit,
+    private val isMapInteractionLocked: () -> Boolean,
+    private val onMapInteractionLock: () -> Unit,
 ) {
     private var dialog: AlertDialog? = null
 
@@ -24,8 +24,8 @@ class GpxHandlingDialogController(
                 recordingStatusPresentation = recordingStatusPresentation(),
                 recordingMetricRows = recordingMetricRows(),
                 recordingActions = recordingActions(),
-                isMapGestureLockEnabled = isMapGestureLockEnabled(),
-                onGestureLock = onGestureLock,
+                isMapInteractionLocked = isMapInteractionLocked(),
+                onMapInteractionLock = onMapInteractionLock,
             )
         }.also { shownDialog ->
             onShown(shownDialog)

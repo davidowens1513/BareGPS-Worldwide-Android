@@ -22,8 +22,8 @@ class GpxHandlingDialogBuilder(
         recordingStatusPresentation: RecordingStatusPresentation,
         recordingMetricRows: List<RecordingMetricRow>,
         recordingActions: List<RecordingAction>,
-        isMapGestureLockEnabled: Boolean,
-        onGestureLock: () -> Unit,
+        isMapInteractionLocked: Boolean,
+        onMapInteractionLock: () -> Unit,
     ) {
         metricsCard = null
         parent.addView(TextView(context).apply {
@@ -40,8 +40,8 @@ class GpxHandlingDialogBuilder(
         parent.card {
             lockGestureRow(
                 text = "Lock map gestures",
-                checked = isMapGestureLockEnabled,
-                onClick = onGestureLock,
+                checked = isMapInteractionLocked,
+                onClick = onMapInteractionLock,
             )
             dialogTextBuilder.sectionText(this, "When enabled, the map ignores pan, pinch, and rotate gestures while recording.")
         }

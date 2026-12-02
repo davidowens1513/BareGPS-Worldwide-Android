@@ -48,6 +48,7 @@ class MapPassiveChromeBuilder(
     private val roundedRect: (Int, Float) -> Drawable,
     private val borderRect: (Int, Int, Float, Float) -> Drawable,
     private val attributionButtonBackground: () -> Drawable,
+    private val gridBackgroundAlpha: () -> Int,
     private val onClearSelectedTrail: () -> Unit,
     private val onShowMapAttribution: () -> Unit,
 ) {
@@ -227,7 +228,7 @@ class MapPassiveChromeBuilder(
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.rgb(88, 88, 94))
             gravity = Gravity.CENTER
-            background = roundedRect(Color.argb(130, 255, 255, 255), dp(10).toFloat())
+            background = roundedRect(Color.argb(gridBackgroundAlpha(), 255, 255, 255), dp(10).toFloat())
             includeFontPadding = false
             setPadding(dp(8), dp(4), dp(8), dp(4))
         }

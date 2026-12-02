@@ -3,15 +3,17 @@ package ie.baregps.worldwide
 import android.app.AlertDialog
 import android.widget.LinearLayout
 import android.widget.TextView
+import ie.baregps.worldwide.core.GridCoordinateSystem
 
 class SettingsDialogController(
     private val panelDialogHost: PanelDialogHost,
     private val settingsDialogBuilder: SettingsDialogBuilder,
     private val mapSettings: MapSettingsState,
     private val appSelectionState: AppSelectionState,
-    private val selectedCoordinateSystemTitle: () -> String,
+    private val selectedCoordinateSystem: () -> GridCoordinateSystem?,
     private val onMapOrientationDescriptionView: (TextView) -> Unit,
     private val addMapOrientationSegmented: LinearLayout.() -> Unit,
+    private val addGridOpacitySegmented: LinearLayout.() -> Unit,
     private val addMarkerColorRow: LinearLayout.(String, MarkerColorOption) -> Unit,
     private val addTrackRecordingQualitySegmented: LinearLayout.() -> Unit,
     private val onTrackRecordingDescriptionView: (TextView) -> Unit,
@@ -20,14 +22,14 @@ class SettingsDialogController(
     private val onOpenBareMapDetail: (OpenBareMapDetail) -> Unit,
     private val onShowSnailTrail: () -> Unit,
     private val onOpenBareMapDownloads: () -> Unit,
-    private val onChooseCoordinateSystem: () -> Unit,
+    private val onCoordinateSystemSelected: (GridCoordinateSystem?) -> Unit,
     private val onShown: (AlertDialog) -> Unit,
 ) {
     fun show() {
         val dialog = panelDialogHost.showPanelDialog("Settings") {
             settingsDialogBuilder.build(
                 parent = this,
-                selectedCoordinateSystemTitle = selectedCoordinateSystemTitle(),
+                selectedCoordinateSystem = selectedCoordinateSystem(),
                 selectedMapOrientationDescription = mapSettings.selectedOrientationMode.description,
                 isMapInteractionLocked = mapSettings.isInteractionLocked,
                 showsIrishGrid = mapSettings.showsIrishGrid,
@@ -39,6 +41,7 @@ class SettingsDialogController(
                 selectedTrackRecordingDescription = appSelectionState.trackRecordingQuality.description,
                 onTrackRecordingDescriptionView = onTrackRecordingDescriptionView,
                 addMapOrientationSegmented = addMapOrientationSegmented,
+                addGridOpacitySegmented = addGridOpacitySegmented,
                 addMarkerColorRow = addMarkerColorRow,
                 addTrackRecordingQualitySegmented = addTrackRecordingQualitySegmented,
                 onMapInteractionLock = onMapInteractionLock,
@@ -46,7 +49,7 @@ class SettingsDialogController(
                 onOpenBareMapDetail = onOpenBareMapDetail,
                 onShowSnailTrail = onShowSnailTrail,
                 onOpenBareMapDownloads = onOpenBareMapDownloads,
-                onChooseCoordinateSystem = onChooseCoordinateSystem,
+                onCoordinateSystemSelected = onCoordinateSystemSelected,
             )
         }
         onShown(dialog)
