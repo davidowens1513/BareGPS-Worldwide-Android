@@ -86,6 +86,11 @@ class WorldwideMapManager(context: Context) {
     fun hasUpdate(region: WorldwideMapRegion): Boolean =
         installedDirectory(region) != null && installedSha(region.id) != region.sha256
 
+    fun installedVersion(region: WorldwideMapRegion): String? {
+        val text = preferences.getString(installedKey(region.id), null) ?: return null
+        return runCatching { JSONObject(text).optString("version").ifBlank { null } }.getOrNull()
+    }
+
     fun select(region: WorldwideMapRegion): Boolean {
         val directory = installedDirectory(region) ?: return false
         if (!directory.isDirectory) return false

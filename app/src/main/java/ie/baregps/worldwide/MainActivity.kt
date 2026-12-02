@@ -1560,6 +1560,7 @@ class MainActivity : ComponentActivity() {
         WorldwideMapDownloadsDialog(
             context = this,
             manager = worldwideMapManager,
+            panelDialogHost = panelDialogHost,
             onShowRegion = ::showWorldwideMapRegion,
         ).show()
     }
