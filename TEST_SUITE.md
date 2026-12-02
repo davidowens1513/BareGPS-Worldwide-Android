@@ -1,6 +1,6 @@
 # BareGPS Worldwide Android Test Suite
 
-This project now has a real starter test suite covering the highest-risk logic identified in `IOS_ANDROID_PORT_REVIEW.md`.
+This project has JVM and Android instrumentation coverage for the main Worldwide navigation workflows.
 
 ## Current Coverage
 
@@ -19,10 +19,11 @@ Covered areas:
 - GPX parsing for waypoints, tracks and routes.
 - GPX track writing and XML escaping.
 - Recording distance, ascent/descent, elevation smoothing and noise handling.
-- Weather XML parsing and forecast construction.
 - Offline cache tile enumeration and zoom-range limiting.
-- Search result mixing for hills, start places and Irish places.
-- Hill classification derivation and height-band filtering.
+- Worldwide coordinate-system selection, formatting and parsing.
+- GPX import, saved files, waypoint collections and Go To display logic.
+- Recording state, resume policy, location filtering and broadcast-map behaviour.
+- OpenBareMap catalogue and download presentation logic.
 
 ### Instrumentation Tests
 
@@ -38,12 +39,8 @@ adb -s <device-id> shell am instrument -w ie.baregps.worldwide.test/androidx.tes
 Covered areas:
 
 - Splash and main activity launch smoke tests.
-- Core Ireland data loading from packaged assets.
-- Plausibility check for the Carrauntoohil hill record.
-- Provider start-place datasets for MountainViews, Coillte, Sport Ireland and Outscape.
-- Provider trail-detail loading for Coillte, Sport Ireland and Outscape.
 - OpenBareMap bundle source/font/sprite/style asset presence.
-- Placename asset presence for search expansion.
+- Verification that the retired regional hill, trail and placename assets are not packaged.
 - Manifest permissions and portrait-lock declarations.
 - Local MBTiles HTTP server routes for fonts, sprites and cached raster tiles.
 - Recording foreground-service active flag and active recording JSONL restore.
@@ -59,8 +56,6 @@ These need stable test hooks or further refactoring:
 
 - Compass/Go To UI and sensor behavior.
 - Full map chrome visual assertions after MapLibre style load.
-- Hill/start callout layout and action behavior.
-- Weather dialog UI layout.
 - Cache download retry/resume behavior against real network failures.
 - Saved GPX rename/delete/share behavior once implemented.
 - Background recording under lock screen / app switch / battery optimization conditions.

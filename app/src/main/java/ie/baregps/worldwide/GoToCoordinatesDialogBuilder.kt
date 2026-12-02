@@ -72,8 +72,8 @@ class GoToCoordinatesDialogBuilder(
         GridCoordinateSystem.IrishGrid -> "V 80300 84400"
         GridCoordinateSystem.BritishNationalGrid -> "TQ 30000 80000"
         GridCoordinateSystem.Itm -> "ITM 715830 734697"
-        GridCoordinateSystem.LatitudeLongitude -> "53.34980, -6.26030"
-        GridCoordinateSystem.Utm -> "29U 682900 5912000"
-        GridCoordinateSystem.Mgrs -> "29U PV 82900 12000"
+        GridCoordinateSystem.LatitudeLongitude -> "48.85837, 2.29448"
+        GridCoordinateSystem.Utm -> "31U 448252 5411933"
+        GridCoordinateSystem.Mgrs -> "31U DQ 48252 11933"
     }
 }

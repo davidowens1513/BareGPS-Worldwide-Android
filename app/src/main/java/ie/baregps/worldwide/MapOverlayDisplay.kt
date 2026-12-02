@@ -4,15 +4,12 @@ import kotlin.math.roundToInt
 
 object MapOverlayDisplay {
     fun statusLines(
-        hillCount: Int,
-        showHillCount: Boolean = true,
         currentGridReference: String?,
         indicatedGridReference: String?,
         distanceToCentreText: String?,
         gpsAccuracyText: String?,
     ): List<String> =
         listOfNotNull(
-            if (showHillCount) "No. of Hills on Map: $hillCount" else null,
             positionText(currentGridReference, indicatedGridReference),
             distanceToCentreText ?: MapOverlayDisplay.distanceToCentreText(null),
             gpsAccuracyText ?: MapOverlayDisplay.gpsAccuracyText(null),

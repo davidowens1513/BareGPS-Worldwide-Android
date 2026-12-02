@@ -9,14 +9,11 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import ie.baregps.worldwide.data.StartPlaceProvider
 
 class SearchSuggestionRowBuilder(
     private val context: Context,
     private val dp: (Int) -> Int,
     private val blue: Int,
-    private val orange: Int,
-    private val providerColor: (StartPlaceProvider) -> Int,
 ) {
     fun row(suggestion: SearchSuggestion, onSelected: (SearchSuggestion) -> Unit): View =
         LinearLayout(context).apply {
@@ -50,12 +47,6 @@ class SearchSuggestionRowBuilder(
 
     private fun badge(suggestion: SearchSuggestion): View =
         ImageView(context).apply {
-            setImageBitmap(
-                when (suggestion.kind) {
-                    SearchKind.Hill -> MapBitmaps.triangle(orange, dp(24))
-                    SearchKind.Start -> MapBitmaps.walkingCircle(providerColor(suggestion.start?.provider ?: StartPlaceProvider.MountainViews), dp(24))
-                    SearchKind.Place -> MapBitmaps.placeBadge(dp(24), blue)
-                }
-            )
+            setImageBitmap(MapBitmaps.placeBadge(dp(24), blue))
         }
 }

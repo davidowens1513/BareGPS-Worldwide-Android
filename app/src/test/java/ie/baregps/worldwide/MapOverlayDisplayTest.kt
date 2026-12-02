@@ -5,16 +5,14 @@ import org.junit.Test
 
 class MapOverlayDisplayTest {
     @Test
-    fun statusLinesShowHillCountPositionAndAccuracyInOrder() {
+    fun statusLinesShowPositionAndAccuracyInOrder() {
         assertEquals(
             listOf(
-                "No. of Hills on Map: 42",
                 "Current Position: O 12345 67890\nCentre Position: N 12345 67890",
                 "Distance to Centre: 23m",
                 "GPS Accuracy: 7m",
             ),
             MapOverlayDisplay.statusLines(
-                hillCount = 42,
                 currentGridReference = "O 12345 67890",
                 indicatedGridReference = "N 12345 67890",
                 distanceToCentreText = "Distance to Centre: 23m",
@@ -27,36 +25,15 @@ class MapOverlayDisplayTest {
     fun statusLinesShowUnavailableLabelsForMissingPositionAndAccuracy() {
         assertEquals(
             listOf(
-                "No. of Hills on Map: 0",
                 "Current Position: Unavailable\nCentre Position: Unavailable",
                 "Distance to Centre: Unavailable",
                 "GPS Accuracy: Unavailable",
             ),
             MapOverlayDisplay.statusLines(
-                hillCount = 0,
                 currentGridReference = null,
                 indicatedGridReference = null,
                 distanceToCentreText = null,
                 gpsAccuracyText = null,
-            ),
-        )
-    }
-
-    @Test
-    fun statusLinesCanHideHillCount() {
-        assertEquals(
-            listOf(
-                "Current Position: O 12345 67890\nCentre Position: Unavailable",
-                "Distance to Centre: 23m",
-                "GPS Accuracy: 7m",
-            ),
-            MapOverlayDisplay.statusLines(
-                hillCount = 42,
-                showHillCount = false,
-                currentGridReference = "O 12345 67890",
-                indicatedGridReference = null,
-                distanceToCentreText = "Distance to Centre: 23m",
-                gpsAccuracyText = "GPS Accuracy: 7m",
             ),
         )
     }

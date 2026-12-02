@@ -10,6 +10,5 @@ class AppSelectionStateTest {
 
         assertEquals(CacheDetailLevel.Standard, state.cacheDetailLevel)
         assertEquals(TrackRecordingQuality.Standard, state.trackRecordingQuality)
-        assertEquals(FilterSchema.Classification, state.summarySchema)
     }
 }

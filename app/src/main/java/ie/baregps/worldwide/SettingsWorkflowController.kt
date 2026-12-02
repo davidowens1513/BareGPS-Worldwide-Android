@@ -1,18 +1,12 @@
 package ie.baregps.worldwide
 
-import ie.baregps.worldwide.data.StartPlaceProvider
-
 class SettingsWorkflowController(
     private val mapSettings: MapSettingsState,
     private val appSelectionState: AppSelectionState,
-    private val startPlaceFilterState: StartPlaceFilterState,
     private val appPreferences: AppPreferences,
     private val applyMapGestureLock: () -> Unit,
     private val isRecording: () -> Boolean,
     private val recenterForRecording: () -> Unit,
-    private val refreshPeakMarkers: () -> Unit,
-    private val refreshStartMarkers: () -> Unit,
-    private val dismissActiveCallout: () -> Unit,
     private val applyIrishGridVisibility: () -> Unit,
     private val applyGridOpacity: () -> Unit,
     private val applyOpenBareMapDetailVisibility: () -> Unit,
@@ -35,13 +29,6 @@ class SettingsWorkflowController(
         applyMapOrientationMode()
     }
 
-    fun selectStartPlaceRouteLengthFilter(filter: StartPlaceRouteLengthFilter) {
-        startPlaceFilterState.selectRouteLengthFilter(filter)
-        startPlaceFilterState.saveRouteLengthFilter(appPreferences)
-        refreshStartMarkers()
-        dismissActiveCallout()
-    }
-
     fun selectTrackRecordingQuality(quality: TrackRecordingQuality) {
         appSelectionState.selectTrackRecordingQuality(quality, appPreferences)
     }
@@ -61,13 +48,6 @@ class SettingsWorkflowController(
         applyMapGestureLock()
     }
 
-    fun toggleHillMarkersVisibility() {
-        mapSettings.showsHillMarkers = !mapSettings.showsHillMarkers
-        appPreferences.saveShowsHillMarkers(mapSettings.showsHillMarkers)
-        refreshPeakMarkers()
-        dismissActiveCallout()
-    }
-
     fun toggleIrishGridVisibility() {
         mapSettings.showsIrishGrid = !mapSettings.showsIrishGrid
         appPreferences.saveShowsIrishGrid(mapSettings.showsIrishGrid)
@@ -82,12 +62,6 @@ class SettingsWorkflowController(
         applyOpenBareMapDetailVisibility()
     }
 
-    fun toggleTownlandsVisibility() {
-        mapSettings.showsTownlands = !mapSettings.showsTownlands
-        appPreferences.saveShowsTownlands(mapSettings.showsTownlands)
-        applySelectedLayer()
-    }
-
     fun toggleSnailTrailVisibility() {
         mapSettings.showsSnailTrail = !mapSettings.showsSnailTrail
         appPreferences.saveShowsSnailTrail(mapSettings.showsSnailTrail)
@@ -98,12 +72,5 @@ class SettingsWorkflowController(
             stopSnailTrailUpdates()
         }
         refreshBreadcrumbTrailOverlay()
-    }
-
-    fun toggleStartProviderVisibility(provider: StartPlaceProvider) {
-        startPlaceFilterState.toggleProvider(provider)
-        startPlaceFilterState.saveVisibleProviders(appPreferences)
-        refreshStartMarkers()
-        dismissActiveCallout()
     }
 }

@@ -19,16 +19,9 @@ import androidx.core.view.setPadding
 data class MapPassiveChromeHandles(
     val focusCrosshairView: View,
     val cacheProgressOverlayLabel: TextView,
-    val selectedTrailPill: MapOverlayPillViews,
     val goToPointPill: GoToPointPillViews,
     val currentGridRefLabel: TextView,
     val attributionLabel: TextView,
-)
-
-data class MapOverlayPillViews(
-    val root: LinearLayout,
-    val label: TextView,
-    val closeButton: ImageView,
 )
 
 data class GoToPointPillViews(
@@ -49,7 +42,6 @@ class MapPassiveChromeBuilder(
     private val borderRect: (Int, Int, Float, Float) -> Drawable,
     private val attributionButtonBackground: () -> Drawable,
     private val gridBackgroundAlpha: () -> Int,
-    private val onClearSelectedTrail: () -> Unit,
     private val onShowMapAttribution: () -> Unit,
 ) {
     fun addTo(root: FrameLayout): MapPassiveChromeHandles {
@@ -57,7 +49,6 @@ class MapPassiveChromeBuilder(
         addZoomSlider(root)
         val focusCrosshairView = addFocusCrosshair(root)
         val cacheProgressOverlayLabel = addCacheProgressOverlay(root)
-        val selectedTrailPill = addSelectedTrailPill(root)
         val goToPointPill = addGoToPointPill(root)
         val currentGridRefLabel = addCurrentGridRef(root)
         addScale(root)
@@ -65,7 +56,6 @@ class MapPassiveChromeBuilder(
         return MapPassiveChromeHandles(
             focusCrosshairView = focusCrosshairView,
             cacheProgressOverlayLabel = cacheProgressOverlayLabel,
-            selectedTrailPill = selectedTrailPill,
             goToPointPill = goToPointPill,
             currentGridRefLabel = currentGridRefLabel,
             attributionLabel = attributionLabel,
@@ -140,28 +130,6 @@ class MapPassiveChromeBuilder(
             }
         )
         return label
-    }
-
-    private fun addSelectedTrailPill(root: FrameLayout): MapOverlayPillViews {
-        val pill = overlayPillContainer().apply {
-            setPadding(dp(12), dp(7), dp(8), dp(7))
-        }
-        val label = overlayPillLabel(maxWidthDp = 244)
-        val closeButton = ImageView(context).apply {
-            setImageBitmap(closeBoxBitmap(blue))
-            scaleType = ImageView.ScaleType.CENTER
-            setPadding(dp(7), 0, 0, 0)
-            setOnClickListener { onClearSelectedTrail() }
-        }
-        pill.addView(label, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        pill.addView(closeButton, LinearLayout.LayoutParams(dp(28), dp(24)))
-        root.addView(
-            pill,
-            FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-                topMargin = dp(78)
-            }
-        )
-        return MapOverlayPillViews(root = pill, label = label, closeButton = closeButton)
     }
 
     private fun addGoToPointPill(root: FrameLayout): GoToPointPillViews {

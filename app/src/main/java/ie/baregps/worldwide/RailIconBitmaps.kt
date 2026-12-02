@@ -114,21 +114,6 @@ object RailIconBitmaps {
                 canvas.drawPath(folder, paint)
                 line(w * 0.29f, w * 0.40f, w * 0.73f, w * 0.40f)
             }
-            RailIcon.Filter -> {
-                oval(w * 0.13f, w * 0.13f, w * 0.87f, w * 0.87f)
-                line(w * 0.30f, w * 0.38f, w * 0.70f, w * 0.38f)
-                line(w * 0.36f, w * 0.51f, w * 0.64f, w * 0.51f)
-                line(w * 0.43f, w * 0.64f, w * 0.57f, w * 0.64f)
-            }
-            RailIcon.Records -> {
-                roundRect(w * 0.25f, w * 0.17f, w * 0.75f, w * 0.84f, recordsCornerRadius)
-                line(w * 0.38f, w * 0.27f, w * 0.62f, w * 0.27f)
-                repeat(3) { row ->
-                    val y = w * (0.43f + row * 0.14f)
-                    canvas.drawCircle(w * 0.37f, y, recordsDotRadius, paint)
-                    line(w * 0.46f, y, w * 0.64f, y)
-                }
-            }
             RailIcon.Drive -> {
                 paint.style = Paint.Style.FILL
                 val upperDrive = Path().apply {
@@ -163,23 +148,6 @@ object RailIconBitmaps {
                     close()
                 }
                 canvas.drawPath(path, paint)
-            }
-            RailIcon.Weather -> {
-                paint.style = Paint.Style.FILL
-                canvas.drawCircle(w * 0.63f, w * 0.35f, w * 0.12f, paint)
-                paint.style = Paint.Style.STROKE
-                line(w * 0.63f, w * 0.16f, w * 0.63f, w * 0.08f)
-                line(w * 0.77f, w * 0.22f, w * 0.83f, w * 0.16f)
-                val cloud = Path().apply {
-                    moveTo(w * 0.22f, w * 0.66f)
-                    cubicTo(w * 0.24f, w * 0.52f, w * 0.38f, w * 0.50f, w * 0.45f, w * 0.57f)
-                    cubicTo(w * 0.50f, w * 0.44f, w * 0.70f, w * 0.48f, w * 0.72f, w * 0.64f)
-                    lineTo(w * 0.78f, w * 0.64f)
-                    cubicTo(w * 0.88f, w * 0.64f, w * 0.88f, w * 0.78f, w * 0.77f, w * 0.78f)
-                    lineTo(w * 0.25f, w * 0.78f)
-                    cubicTo(w * 0.13f, w * 0.78f, w * 0.12f, w * 0.66f, w * 0.22f, w * 0.66f)
-                }
-                canvas.drawPath(cloud, paint)
             }
             RailIcon.Layers -> {
                 paint.style = Paint.Style.STROKE

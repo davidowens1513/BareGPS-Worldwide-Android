@@ -1,6 +1,6 @@
 {
   "version": 8,
-  "name": "Ireland OpenTopoMap",
+  "name": "Worldwide OpenTopoMap",
   "sources": {
     "opentopo": {
       "type": "raster",
@@ -29,6 +29,6 @@
       "maxzoom": 17
     }
   ],
-  "center": [-8.1, 53.4],
-  "zoom": 6.8
+  "center": [0.0, 20.0],
+  "zoom": 2.0
 }

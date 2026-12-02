@@ -24,11 +24,6 @@ import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import ie.baregps.worldwide.data.BareGpsData
-import ie.baregps.worldwide.data.BareGpsRepository
-import ie.baregps.worldwide.data.Peak
-import ie.baregps.worldwide.data.StartPlace
-import ie.baregps.worldwide.data.StartPlaceProvider
 import ie.baregps.worldwide.core.bearingDegrees as coreBearingDegrees
 import ie.baregps.worldwide.core.GeoPoint
 import ie.baregps.worldwide.core.GridCoordinateFormatter
@@ -55,18 +50,11 @@ class MainActivity : ComponentActivity() {
         private const val TRAIL_MAXIMUM_VERTICAL_ACCURACY_METERS = RecordingLocationPolicy.MAXIMUM_VERTICAL_ACCURACY_METERS
         private const val TRAIL_MINIMUM_ASCENT_INCREMENT_METERS = RecordingLocationPolicy.MINIMUM_ASCENT_INCREMENT_METERS
         private const val TRAIL_ELEVATION_SMOOTHING_WINDOW = RecordingLocationPolicy.ELEVATION_SMOOTHING_WINDOW
-        private val SETTINGS_START_PROVIDERS = listOf(
-            StartPlaceProvider.MountainViews,
-            StartPlaceProvider.SportIreland,
-            StartPlaceProvider.Coillte,
-            StartPlaceProvider.Outscape,
-        )
     }
 
     private lateinit var mapView: MapView
     private lateinit var rootContainer: FrameLayout
     private var map: MapLibreMap? = null
-    private lateinit var data: BareGpsData
     private val mapCoverageExecutor = Executors.newSingleThreadExecutor()
     private val mapCoverageHandler = Handler(Looper.getMainLooper())
     private var mapCoverageGeneration = 0
@@ -81,7 +69,6 @@ class MainActivity : ComponentActivity() {
             assetCache = assetCache,
             rasterTileCacheDirectory = offlineCacheStore::rasterTileCacheDirectory,
             selectedLayerName = { mapSettings.selectedLayerName },
-            showsTownlands = { mapSettings.showsTownlands },
             downloadedOpenBareMapDirectory = {
                 val target = mapCentreForStyle
                 if (target == null) worldwideMapManager.activePackageDirectory()
@@ -112,23 +99,19 @@ class MainActivity : ComponentActivity() {
                 worldwideMapManager.activeRegion?.openingView()?.let { LatLng(it.latitude, it.longitude) }
             },
             initialCameraZoom = {
-                worldwideMapManager.activeRegion?.openingView()?.zoom ?: 12.0
+                worldwideMapManager.activeRegion?.openingView()?.zoom ?: 2.0
             },
         )
     }
     private val mapOverlayRefreshController: MapOverlayRefreshController by lazy {
         MapOverlayRefreshController(
-            map = { map },
             applyIrishGridVisibility = ::applyIrishGridVisibility,
             applyOpenBareMapDetailVisibility = ::applyOpenBareMapDetailVisibility,
-            addPeakMarkers = ::addPeakMarkers,
-            addStartMarkers = ::addStartMarkers,
             reloadSavedWaypointMarkers = ::reloadSavedWaypointMarkers,
             refreshCachedAreaBorders = ::refreshCachedAreaBorders,
             refreshBreadcrumbTrailOverlay = ::refreshBreadcrumbTrailOverlay,
             refreshRecordingTrailOverlay = ::refreshRecordingTrailOverlay,
             refreshCurrentLocationMarker = ::refreshCurrentLocationMarker,
-            redrawSelectedTrail = { calloutWorkflowController.redrawSelectedTrail() },
             redrawImportedGpx = { mapLibreMap ->
                 importedGpxMapController.redraw(
                     map = mapLibreMap,
@@ -137,7 +120,6 @@ class MainActivity : ComponentActivity() {
                 )
             },
             updateGoToOverlay = ::updateGoToOverlay,
-            dismissActiveCallout = { calloutWorkflowController.dismiss() },
             redrawImportedGpxWithCurrentColors = importedGpxWorkflowController::redrawWithCurrentColors,
         )
     }
@@ -160,11 +142,8 @@ class MainActivity : ComponentActivity() {
         )
     }
     private lateinit var currentGridRefLabel: TextView
-    private var filterDialogCountLabel: TextView? = null
-    private var filterDialogShareLabel: TextView? = null
     private lateinit var focusCrosshairView: View
     private var latestPanelDialog: AlertDialog? = null
-    private lateinit var selectedTrailPill: MapOverlayPillViews
     private lateinit var goToPointPill: GoToPointPillViews
     private var hiddenGoToPointPillKey: String? = null
     private var recenterWhenGpsFixArrives = false
@@ -192,7 +171,7 @@ class MainActivity : ComponentActivity() {
             onRecordingUiChanged = ::updateRecordingUi,
         )
     }
-    private val markerBitmapFactory by lazy { MarkerBitmapFactory(::dp, ::dp, blue, selectionHaloYellow) }
+    private val markerBitmapFactory by lazy { MarkerBitmapFactory(::dp, blue) }
     private val currentLocationOverlayController by lazy {
         CurrentLocationOverlayController(
             context = this,
@@ -232,13 +211,6 @@ class MainActivity : ComponentActivity() {
             updateGoToOverlay = ::updateGoToOverlay,
         )
     }
-    private val mapDataMarkerRenderer by lazy {
-        MapDataMarkerRenderer(
-            context = this,
-            markerLayerController = markerLayerController,
-            markerBitmapFactory = markerBitmapFactory,
-        )
-    }
     private val importedGpxMapController by lazy {
         ImportedGpxMapController(
             context = this,
@@ -253,14 +225,6 @@ class MainActivity : ComponentActivity() {
             context = this,
             markerLayerController = markerLayerController,
             markerBitmapFactory = markerBitmapFactory,
-        )
-    }
-    private val selectedProviderTrailController by lazy {
-        SelectedProviderTrailController(
-            context = this,
-            dp = ::dp,
-            polylineLayerController = polylineLayerController,
-            providerColor = ::providerColor,
         )
     }
     private val goToLineController by lazy {
@@ -304,7 +268,6 @@ class MainActivity : ComponentActivity() {
             borderRect = ::borderRect,
             attributionButtonBackground = ::attributionButtonBackground,
             gridBackgroundAlpha = { mapSettings.gridOpacity.backgroundAlpha },
-            onClearSelectedTrail = { calloutWorkflowController.clearSelectedTrail() },
             onShowMapAttribution = ::showMapAttributionDialog,
         )
     }
@@ -316,48 +279,6 @@ class MainActivity : ComponentActivity() {
             borderRect = ::borderRect,
             gridBackgroundAlpha = { mapSettings.gridOpacity.backgroundAlpha },
             showRecordingDialog = ::showGpxDialog,
-        )
-    }
-    private val calloutCameraController by lazy {
-        CalloutCameraController(
-            dp = ::dp,
-            density = { resources.displayMetrics.density },
-            screenHeightPx = { rootContainer.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels },
-        )
-    }
-    private val calloutHostController by lazy {
-        CalloutHostController(
-            context = this,
-            dp = ::dp,
-            screenWidthPx = { rootContainer.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels },
-            screenHeightPx = { rootContainer.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels },
-        )
-    }
-    private val calloutSelectionController = CalloutSelectionController()
-    private val calloutCardBuilder by lazy { CalloutCardBuilder(this, ::dp, blue, green, orange) }
-    private val calloutWorkflowController: CalloutWorkflowController by lazy {
-        CalloutWorkflowController(
-            rootContainer = { rootContainer },
-            map = { map },
-            maximumUsableZoom = { maximumUsableZoom },
-            calloutSelectionController = calloutSelectionController,
-            calloutCameraController = calloutCameraController,
-            calloutHostController = calloutHostController,
-            calloutCardBuilder = calloutCardBuilder,
-            selectedProviderTrailController = selectedProviderTrailController,
-            startPlaceRouteQueryController = startPlaceRouteQueryController,
-            loggedPeakState = loggedPeakState,
-            appPreferences = appPreferences,
-            selectedTrailPill = { if (::selectedTrailPill.isInitialized) selectedTrailPill else null },
-            refreshPeakMarkers = { mapOverlayRefreshController.refreshPeakMarkers() },
-            refreshStartMarkers = { mapOverlayRefreshController.refreshStartMarkers() },
-            expandedClassification = ::expandedClassificationText,
-            providerColor = ::providerColor,
-            startGoToPeak = ::startGoTo,
-            openMountainViewsSummit = externalLinkLauncher::openMountainViewsSummit,
-            openMountainViewsStart = externalLinkLauncher::openMountainViewsStart,
-            openGoogleMapsDirections = externalLinkLauncher::openGoogleMapsDirections,
-            showRouteUnavailable = { name -> showAppDialog("Route", "Route geometry is unavailable.", listOf(name)) },
         )
     }
     private val rightRailController by lazy {
@@ -393,22 +314,6 @@ class MainActivity : ComponentActivity() {
             ascentText = ::formattedRecordingAscent,
         )
     }
-    private val weatherService by lazy { WeatherService() }
-    private val weatherGridBuilder by lazy { WeatherGridBuilder(this, ::dp, ::borderRect) }
-    private val weatherDialogBuilder by lazy { WeatherDialogBuilder(this, ::dp, weatherGridBuilder, blue, ::openUri) }
-    private val weatherDialogController by lazy {
-        WeatherDialogController(
-            panelDialogHost = panelDialogHost,
-            weatherService = weatherService,
-            weatherDialogBuilder = weatherDialogBuilder,
-            mapCenter = { map?.cameraPosition?.target ?: LatLng(53.40, -8.10) },
-            peaks = { data.peaks },
-            runOnUiThread = { action -> runOnUiThread(action) },
-            showPanelDialog = ::showPanelDialog,
-            showErrorDialog = ::showAppDialog,
-        )
-    }
-    private val externalLinkLauncher by lazy { ExternalLinkLauncher(this) }
     private val mapLayerDialogBuilder by lazy { MapLayerDialogBuilder(this, ::dp, blue) }
     private val mapAttributionDialogBuilder by lazy { MapAttributionDialogBuilder(this, ::dp) }
     private val aboutDialogBuilder by lazy { AboutDialogBuilder(this, ::dp, ::dp, blue) }
@@ -450,7 +355,7 @@ class MainActivity : ComponentActivity() {
             onSaveWaypoint = { coordinate -> savedWaypointWorkflowController.promptSave(coordinate) },
         )
     }
-    private val searchSuggestionRowBuilder by lazy { SearchSuggestionRowBuilder(this, ::dp, blue, orange, ::providerColor) }
+    private val searchSuggestionRowBuilder by lazy { SearchSuggestionRowBuilder(this, ::dp, blue) }
     private val searchSuggestionProvider by lazy {
         SearchSuggestionProvider(this)
     }
@@ -474,11 +379,7 @@ class MainActivity : ComponentActivity() {
         SearchSelectionController(
             searchChromeController = searchChromeController,
             map = { map },
-            mapView = { mapView },
             maximumUsableZoom = { maximumUsableZoom },
-            showPeakCallout = calloutWorkflowController::showPeak,
-            showStartCallout = calloutWorkflowController::showStart,
-            dismissActiveCallout = calloutWorkflowController::dismiss,
         )
     }
     private val gpxDialogBuilder by lazy { GpxDialogBuilder(this, ::dp, blue, ::borderRect, panelDialogHost) }
@@ -591,14 +492,10 @@ class MainActivity : ComponentActivity() {
         SettingsWorkflowController(
             mapSettings = mapSettings,
             appSelectionState = appSelectionState,
-            startPlaceFilterState = startPlaceFilterState,
             appPreferences = appPreferences,
             applyMapGestureLock = ::applyMapGestureLock,
             isRecording = { recordingSession.isRecording },
             recenterForRecording = ::recenterForActiveRecordingLock,
-            refreshPeakMarkers = mapOverlayRefreshController::refreshPeakMarkers,
-            refreshStartMarkers = mapOverlayRefreshController::refreshStartMarkers,
-            dismissActiveCallout = calloutWorkflowController::dismiss,
             applyIrishGridVisibility = ::applyIrishGridVisibility,
             applyGridOpacity = ::applyGridOpacity,
             applyOpenBareMapDetailVisibility = ::applyOpenBareMapDetailVisibility,
@@ -632,54 +529,6 @@ class MainActivity : ComponentActivity() {
             onOpenBareMapDownloads = ::showOpenBareMapDownloads,
             onCoordinateSystemSelected = ::selectCoordinateSystem,
             onShown = { latestPanelDialog = it },
-        )
-    }
-    private val nearestHundredDialogBuilder by lazy { NearestHundredDialogBuilder(this, ::dp, blue, panelDialogHost) }
-    private val nearestHundredWorkflowController by lazy {
-        NearestHundredWorkflowController(
-            permissionCoordinator = permissionCoordinator,
-            nearestHundredState = nearestHundredState,
-            hillFilterState = hillFilterState,
-            appPreferences = appPreferences,
-            nearestHundredDialogBuilder = nearestHundredDialogBuilder,
-            panelDialogHost = panelDialogHost,
-            peaks = { data.peaks },
-            latestLocation = { latestKnownLocation },
-            refreshLatestLocation = ::updateLatestKnownLocation,
-            mapCenter = { map?.cameraPosition?.target ?: LatLng(53.40, -8.10) },
-            coordinateForIrishGridReference = ::coordinateForIrishGridReference,
-            irishGridReferenceForCoordinate = ::irishGridReferenceForCoordinate,
-            refreshPeakMarkers = mapOverlayRefreshController::refreshPeakMarkers,
-            saveCurrentFilterSelections = ::saveCurrentFilterSelections,
-            updateStatusView = ::updateNearestHundredStatusView,
-            showAppDialog = ::showAppDialog,
-        )
-    }
-    private val logRegisterDialogBuilder by lazy { LogRegisterDialogBuilder(this, ::dp, blue, panelDialogHost) }
-    private val logRegisterDialogController: LogRegisterDialogController by lazy {
-        LogRegisterDialogController(
-            panelDialogHost = panelDialogHost,
-            logRegisterDialogBuilder = logRegisterDialogBuilder,
-            query = { logRegisterQuery },
-            setQuery = { query -> logRegisterQuery = query },
-            peaks = { data.peaks },
-            loggedPeakIds = { loggedPeakState.ids },
-            logSummaryText = ::logSummaryText,
-            addSummarySchemaSegmented = { summarySchemaSegmented() },
-            toggleLoggedPeak = calloutWorkflowController::toggleLoggedPeakWithoutReopening,
-            showShareDialog = { hillExportWorkflowController.showLogRegisterShareDialog() },
-            onShown = { latestPanelDialog = it },
-        )
-    }
-    private val filterDialogBuilder by lazy { FilterDialogBuilder(this, ::dp, blue) }
-    private val hillFilterWorkflowController: HillFilterWorkflowController by lazy {
-        HillFilterWorkflowController(
-            hillFilterState = hillFilterState,
-            saveCurrentFilterSelections = ::saveCurrentFilterSelections,
-            refreshPeakMarkers = mapOverlayRefreshController::refreshPeakMarkers,
-            updateFilterDialogLabels = ::updateFilterDialogLabels,
-            showNearestHundredSetupDialog = ::showNearestHundredSetupDialog,
-            showFiltersDialog = ::showFiltersDialog,
         )
     }
     private val rasterTileDownloadRunner by lazy { RasterTileDownloadRunner(offlineCacheStore::rasterTileCacheDirectory) }
@@ -737,46 +586,15 @@ class MainActivity : ComponentActivity() {
             onFinished = ::dismissExportPreparingDialog,
         )
     }
-    private val hillExportCoordinator by lazy {
-        HillExportCoordinator(
-            exportSharer = exportSharer,
-            currentHillFilterDescription = ::currentHillFilterDescription,
-            orderedClassificationCodes = ::orderedClassificationCodes,
-            logSummaryText = ::logSummaryText,
-        )
-    }
-    private val hillExportWorkflowController: HillExportWorkflowController by lazy {
-        HillExportWorkflowController(
-            logRegisterDialogController = logRegisterDialogController,
-            hillExportCoordinator = hillExportCoordinator,
-            filteredPeaks = ::filteredPeaks,
-            allPeaks = { data.peaks },
-            loggedPeakIds = { loggedPeakState.ids },
-        )
-    }
     private val cachedOfflineAreaState by lazy { CachedOfflineAreaState(offlineCacheStore) }
     private val breadcrumbTrailState = BreadcrumbTrailState()
     private val goToSessionState = GoToSessionState()
     private var latestKnownLocation: Location? = null
     private var exportPreparingDialog: AlertDialog? = null
-    private var logRegisterQuery = ""
     private val mapSettings = MapSettingsState()
-    private val hillFilterState = HillFilterState()
     private var isFollowingUser = false
-    private val loggedPeakState = LoggedPeakState()
-    private val startPlaceFilterState = StartPlaceFilterState()
-    private val startPlaceRouteQueryController by lazy {
-        StartPlaceRouteQueryController(
-            data = { data },
-            visibleProviders = { startPlaceFilterState.visibleProviders },
-            minimumRouteLengthMeters = { startPlaceFilterState.minimumRouteLengthMeters },
-        )
-    }
     private val appSelectionState = AppSelectionState()
-    private val nearestHundredState = NearestHundredState()
     private var mapOrientationDescriptionView: TextView? = null
-    private var nearestHundredStatusView: TextView? = null
-    private var nearestHundredUnsetView: TextView? = null
     private var trackRecordingDescriptionView: TextView? = null
     private val markerColorState by lazy { MarkerColorState(::defaultMarkerColor) }
     private var activeOfflineRegion: OfflineRegion? = null
@@ -902,7 +720,6 @@ class MainActivity : ComponentActivity() {
             showGoToLineDialog = ::showGoToLineDialog,
         )
     }
-    private var irelandPlaces: List<IrelandPlace> = emptyList()
     private val compactUiScale: Float by lazy {
         val metrics = resources.displayMetrics
         val widthDp = metrics.widthPixels / metrics.density
@@ -957,33 +774,15 @@ class MainActivity : ComponentActivity() {
     private val blue = Color.rgb(0, 122, 255)
     private val green = Color.rgb(0, 166, 90)
     private val orange = Color.rgb(255, 132, 28)
-    private val selectionHaloYellow = Color.rgb(255, 214, 10)
     private val maximumUsableZoom = 16.0
     private val appPreferences: AppPreferences by lazy { AppPreferences(getPreferences(Context.MODE_PRIVATE)) }
-    private val highestHundredIds by lazy { HillSelectionSets.highestHundredIds(data.peaks) }
-    private val rangeHighpointIds by lazy { HillSelectionSets.rangeHighpointIds(data.peaks) }
-    private val provinceTopFiftyIds by lazy { HillSelectionSets.provinceTopFiftyIds(data.peaks) }
-    private val hillFilterEvaluator: HillFilterEvaluator
-        get() = HillFilterEvaluator(
-            peaks = data.peaks,
-            highestHundredIds = highestHundredIds,
-            localHundredPeakIds = nearestHundredState.localPeakIds,
-            rangeHighpointIds = rangeHighpointIds,
-            provinceTopFiftyIds = provinceTopFiftyIds,
-        )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         MapLibre.getInstance(this)
         MapLibre.setConnected(true)
-        data = BareGpsRepository.load(this)
-        irelandPlaces = IrelandPlaceLoader(this).load()
-        loggedPeakState.load(appPreferences)
-        nearestHundredState.load(appPreferences, data.peaks)
-        startPlaceFilterState.load(appPreferences)
         mapSettings.load(appPreferences, ::offlineSafeLayerName)
-        hillFilterState.load(appPreferences)
         appSelectionState.load(appPreferences)
         markerColorState.load(appPreferences, AppPalette.markerColorOptions() + AppPalette.trackColorOptions())
         restoreActiveRecordingState()
@@ -1039,14 +838,6 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleMarkerClick(marker: Marker): Boolean {
-        markerLayerController.peakFor(marker)?.let {
-            calloutWorkflowController.showPeak(it)
-            return true
-        }
-        markerLayerController.startFor(marker)?.let {
-            calloutWorkflowController.showStart(it)
-            return true
-        }
         markerLayerController.waypointFor(marker)?.let {
             val collection = waypointCollectionStore.collectionForWaypoint(it.id)
             if (collection == null) savedWaypointWorkflowController.showActions(it) else showCollectionWaypointActions(collection, it)
@@ -1058,7 +849,6 @@ class MainActivity : ComponentActivity() {
     private fun handleMapClick(coordinate: LatLng): Boolean {
         if (handleGoToLineTap(coordinate)) return true
         isFollowingUser = false
-        calloutWorkflowController.dismiss()
         return false
     }
 
@@ -1086,7 +876,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        map?.let { mapDataMarkerRenderer.refreshZoomPresentation(it) }
         clampMapZoomIfNeeded()
         updateCurrentGridRefOverlay()
         updateScaleBarOverlay()
@@ -1112,28 +901,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun addPeakMarkers(mapLibreMap: MapLibreMap) {
-        mapDataMarkerRenderer.replacePeakMarkers(
-            map = mapLibreMap,
-            peaks = emptyList(),
-            loggedPeakIds = loggedPeakState.ids,
-            selectedPeakId = calloutSelectionController.selectedPeakId,
-            showsHillMarkers = mapSettings.showsHillMarkers,
-            markerColor = ::markerColor,
-        )
-        updateHillCount()
-    }
-
-    private fun addStartMarkers(mapLibreMap: MapLibreMap) {
-        mapDataMarkerRenderer.replaceStartMarkers(
-            map = mapLibreMap,
-            starts = emptyList(),
-            selectedStartPlaceKey = calloutSelectionController.selectedStartPlaceKey,
-            providerColor = ::providerColor,
-            selectionKey = ::startPlaceSelectionKey,
-        )
-    }
-
     private fun refreshCurrentLocationMarker() {
         currentLocationOverlayController.refresh(map, latestKnownLocation)
     }
@@ -1149,11 +916,9 @@ class MainActivity : ComponentActivity() {
         val chromeHandles = mapPassiveChromeBuilder.addTo(root)
         focusCrosshairView = chromeHandles.focusCrosshairView
         cacheProgressOverlayController.bind(chromeHandles.cacheProgressOverlayLabel)
-        selectedTrailPill = chromeHandles.selectedTrailPill
         goToPointPill = chromeHandles.goToPointPill
         currentGridRefLabel = chromeHandles.currentGridRefLabel
         attributionLabel = chromeHandles.attributionLabel
-        updateHillCount()
         updateCurrentGridRefOverlay()
         updateScaleBarOverlay()
     }
@@ -1218,12 +983,6 @@ class MainActivity : ComponentActivity() {
 
     private fun updateCacheRailButtonState() {
         rightRailController.updateCache(CacheDisplay.canCacheLayer(mapSettings.selectedLayerName))
-    }
-
-    private fun recenterOnCarrauntoohil() {
-        map?.animateCamera(
-            CameraUpdateFactory.newLatLngZoom(LatLng(51.99945, -9.74269), 12.4)
-        )
     }
 
     private fun requestRecenterOnCurrentLocation() {
@@ -1487,30 +1246,6 @@ class MainActivity : ComponentActivity() {
         gpxHandlingDialogController.dismiss()
     }
 
-    private fun nearestHundredStatusText(): String {
-        return nearestHundredState.statusText()
-    }
-
-    private fun configureNearestHundredFromCurrentPosition() =
-        nearestHundredWorkflowController.configureFromCurrentPosition()
-
-    private fun configureNearestHundredFromMapCenter() =
-        nearestHundredWorkflowController.configureFromMapCenter()
-
-    private fun promptNearestHundredGridReference() =
-        nearestHundredWorkflowController.promptGridReference()
-
-    private fun updateNearestHundredStatusView() {
-        nearestHundredStatusView?.apply {
-            text = nearestHundredStatusText()
-            setTextColor(if (nearestHundredState.isConfigured) Color.rgb(30, 126, 52) else Color.rgb(190, 36, 32))
-        }
-        nearestHundredUnsetView?.visibility = if (nearestHundredState.isConfigured) View.VISIBLE else View.GONE
-    }
-
-    private fun confirmClearNearestHundredConfiguration() =
-        nearestHundredWorkflowController.confirmClear()
-
     private fun showMapPointActions(coordinate: LatLng) {
         mapPointActionsController.show(coordinate, selectedMapPointReference(coordinate))
     }
@@ -1585,35 +1320,6 @@ class MainActivity : ComponentActivity() {
             .zoom(opening.zoom)
             .build()
         mapWorkflowController.applySelectedLayer()
-    }
-
-    private fun showFiltersDialog(): Unit = showPanelDialog("Hill Filters") {
-        val views = filterDialogBuilder.build(
-            parent = this,
-            selectedSchema = hillFilterState.selectedSchema,
-            classificationSections = classificationSections(),
-            heightBandOptions = heightBandOptions(),
-            selectedClassificationCodes = hillFilterState.selectedClassificationCodes,
-            selectedHeightBandIds = hillFilterState.selectedHeightBandIds,
-            isNearestHundredConfigured = nearestHundredState.isConfigured,
-            addSchemaSegmented = { filterSchemaSegmented() },
-            onClassificationSelected = hillFilterWorkflowController::selectClassification,
-            onHeightBandSelected = hillFilterWorkflowController::selectHeightBand,
-            onShare = { hillExportWorkflowController.showFilteredListShareDialog() },
-        )
-        filterDialogCountLabel = views.countLabel
-        filterDialogShareLabel = views.shareLabel
-        updateFilterDialogLabels()
-    }
-
-    private fun showNearestHundredSetupDialog(): Unit = showPanelDialog("Nearest 100") {
-        nearestHundredDialogBuilder.buildSetup(
-            parent = this,
-            statusText = nearestHundredStatusText(),
-            onSetFromCurrentPosition = ::configureNearestHundredFromCurrentPosition,
-            onSetFromMapCentre = ::configureNearestHundredFromMapCenter,
-            onSetFromGridReference = ::promptNearestHundredGridReference,
-        )
     }
 
     private fun showGpxDialog() {
@@ -1822,42 +1528,6 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    private fun showWeatherDialog() {
-        weatherDialogController.show()
-    }
-
-    private fun showLogRegisterDialog() {
-        logRegisterDialogController.show()
-    }
-
-    private fun showLogRegisterSearchDialog() {
-        logRegisterDialogController.showSearch()
-    }
-
-    private fun logRegisterPeaks(): List<Peak> {
-        return LogRegisterSorter.sortedPeaks(
-            peaks = data.peaks,
-            query = logRegisterQuery,
-            loggedPeakIds = loggedPeakState.ids,
-        )
-    }
-
-    private fun currentHillFilterDescription(): String {
-        return HillFilterDescription.current(
-            schema = hillFilterState.selectedSchema,
-            selectedClassificationCodes = hillFilterState.selectedClassificationCodes,
-            selectedHeightBandIds = hillFilterState.selectedHeightBandIds,
-            heightBandTitlesById = heightBandOptions().associate { it.id to it.title },
-        )
-    }
-
-    private fun orderedClassificationCodes(peak: Peak): List<String> {
-        return HillClassificationOrdering.orderedCodes(
-            codes = classificationCodes(peak),
-            preferredOrder = filterOptions().map { it.code },
-        )
-    }
-
     private fun showSettingsDialog() = settingsDialogController.show()
 
     private fun selectCoordinateSystem(system: GridCoordinateSystem?) {
@@ -1867,7 +1537,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showGoToCoordinatesDialog() {
-        val centre = map?.cameraPosition?.target ?: LatLng(53.35, -6.26)
+        val centre = map?.cameraPosition?.target ?: LatLng(20.0, 0.0)
         val initialSystem = appPreferences.loadCoordinateSystem()
             ?: GridCoordinateFormatter.usageContext(GeoPoint(centre.latitude, centre.longitude)).preferredSystem
         showPanelDialog("GoTo Grid Reference") {
@@ -1973,19 +1643,6 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    private fun LinearLayout.startPlaceRouteLengthSegmented() {
-        val filters = StartPlaceRouteLengthFilter.entries
-        settingsControlBuilder.segmented(
-            parent = this,
-            options = filters,
-            selected = startPlaceFilterState.routeLengthFilter,
-            title = { it.title },
-            onSelected = { filter ->
-                settingsWorkflowController.selectStartPlaceRouteLengthFilter(filter)
-            },
-        )
-    }
-
     private fun LinearLayout.trackRecordingQualitySegmented() {
         val qualities = TrackRecordingQuality.entries
         settingsControlBuilder.segmented(
@@ -2002,29 +1659,6 @@ class MainActivity : ComponentActivity() {
 
     private fun recordingMetricRows(): List<RecordingMetricRow> =
         recordingMetricRowFactory.rows()
-
-    private fun LinearLayout.filterSchemaSegmented() {
-        filterSchemaSegmented(hillFilterState.selectedSchema) { schema ->
-            hillFilterWorkflowController.selectSchema(schema)
-        }
-    }
-
-    private fun LinearLayout.summarySchemaSegmented() {
-        filterSchemaSegmented(appSelectionState.summarySchema) { schema ->
-            appSelectionState.selectSummarySchema(schema, appPreferences)
-            logRegisterDialogBuilder.updateSummary(logSummaryText())
-        }
-    }
-
-    private fun LinearLayout.filterSchemaSegmented(selectedSchema: FilterSchema, onSelected: (FilterSchema) -> Unit) {
-        settingsControlBuilder.segmented(
-            parent = this,
-            options = FilterSchema.entries,
-            selected = selectedSchema,
-            title = { it.title },
-            onSelected = onSelected,
-        )
-    }
 
     private fun observeOfflineRegion(region: OfflineRegion, id: String) {
         offlineRegionDownloadObserver.observe(region, id)
@@ -2068,21 +1702,10 @@ class MainActivity : ComponentActivity() {
         cacheProgressOverlayController.update(area, ::formatByteCount)
     }
 
-    private fun updateHillCount() {
-        updateCurrentGridRefOverlay()
-    }
-
-    private fun updateFilterDialogLabels() {
-        val count = filteredPeaks().size
-        filterDialogCountLabel?.text = FilterDialogDisplay.countText(hillFilterState.selectedSchema, count)
-        filterDialogShareLabel?.text = FilterDialogDisplay.shareText(count)
-    }
-
     private fun updateCurrentGridRefOverlay() {
         if (!::currentGridRefLabel.isInitialized) return
         mapStatusOverlayController.updateStatus(
             label = currentGridRefLabel,
-            hillCount = filteredPeaks().size,
             currentLocation = latestKnownLocation,
             indicatedCoordinate = map?.cameraPosition?.target,
             gridReference = ::worldwideCoordinateReference,
@@ -2110,9 +1733,6 @@ class MainActivity : ComponentActivity() {
         scaleBarController.update(map, width, height)
     }
 
-    private fun filteredPeaks(): List<Peak> =
-        hillFilterEvaluator.filteredPeaks(hillFilterState)
-
     private fun focusSearchResult(rawQuery: String) {
         searchSuggestionProvider.search(rawQuery, limit = 1) { suggestions, error ->
             val suggestion = suggestions.firstOrNull()
@@ -2121,18 +1741,6 @@ class MainActivity : ComponentActivity() {
                 error != null -> showAppDialog("Search", error, emptyList())
                 else -> showAppDialog("Search", "No places found", listOf("Try adding a country or nearby town."))
             }
-        }
-    }
-
-    private fun toggleLoggedPeak(peak: Peak) {
-        loggedPeakState.toggle(peak.mvIndex, appPreferences)
-        mapOverlayRefreshController.refreshPeakMarkers()
-        showLogRegisterDialog()
-    }
-
-    private fun startGoTo(peak: Peak) {
-        startGoToTarget(GoToTargetFactory.peakTarget(peak, ::formattedCompactElevation, ::gridReferenceText)) {
-            map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(peak.latitude, peak.longitude), 14.5))
         }
     }
 
@@ -2196,41 +1804,11 @@ class MainActivity : ComponentActivity() {
         goToWorkflowController.stopLocationUpdates()
     }
 
-    private fun openUri(uri: String) {
-        externalLinkLauncher.openUri(uri)
-    }
-
-    private fun providerColor(provider: StartPlaceProvider): Int =
-        AppPalette.markerOptionIdForProvider(provider)?.let(::markerColor) ?: Color.GRAY
-
     private fun markerColor(optionID: String): Int =
         markerColorState.color(optionID)
 
     private fun defaultMarkerColor(optionID: String): Int =
         AppPalette.defaultMarkerColor(optionID, blue = blue, green = green, orange = orange)
-
-    private fun expandedClassificationText(peak: Peak): String? =
-        HillClassificationDisplay.cardText(orderedClassificationCodes(peak))
-
-    private fun saveCurrentFilterSelections() {
-        hillFilterState.save(appPreferences)
-        updateFilterRailButtonState()
-    }
-
-    private fun updateFilterRailButtonState() {
-        rightRailController.updateFilter(hillFilterState.hasActiveFilter)
-    }
-
-    private fun logSummaryText(): String {
-        return LogSummaryBuilder.summaryText(
-            schema = appSelectionState.summarySchema,
-            peaks = data.peaks,
-            loggedPeakIds = loggedPeakState.ids,
-            classificationSections = classificationSections(),
-            heightBandOptions = heightBandOptions(),
-            classificationCodes = ::classificationCodes,
-        )
-    }
 
     private fun applySelectedLayer() {
         mapWorkflowController.applySelectedLayer()
@@ -2263,22 +1841,6 @@ class MainActivity : ComponentActivity() {
     private fun applyOpenBareMapDetailVisibility() {
         mapWorkflowController.applyOpenBareMapDetailVisibility(mapSettings.visibleOpenBareMapDetails)
     }
-
-    private fun classificationSections(): List<ClassificationSection> =
-        hillFilterEvaluator.classificationSections()
-
-    private fun filterOptions(): List<FilterOption> =
-        hillFilterEvaluator.filterOptions()
-
-    private fun heightBandOptions(): List<HeightBandOption> =
-        hillFilterEvaluator.heightBandOptions()
-
-    private fun classificationCodes(peak: Peak): Set<String> =
-        hillFilterEvaluator.classificationCodes(peak)
-
-    private fun startPlaceSelectionKey(start: StartPlace): String =
-        listOf(start.provider.title, start.startNumber, start.gridReference, start.latitude, start.longitude)
-            .joinToString("|")
 
     private fun roundedRect(color: Int, radius: Float) =
         AppDrawables.roundedRect(color, radius)

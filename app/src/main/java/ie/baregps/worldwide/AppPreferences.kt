@@ -1,7 +1,6 @@
 package ie.baregps.worldwide
 
 import android.content.SharedPreferences
-import ie.baregps.worldwide.data.StartPlaceProvider
 import ie.baregps.worldwide.core.GridCoordinateSystem
 import org.json.JSONArray
 import org.json.JSONObject
@@ -23,9 +22,6 @@ class AppPreferences(private val preferences: SharedPreferences) {
     fun saveGridOpacity(opacity: GridOpacity) {
         preferences.edit().putString(KEY_GRID_OPACITY, opacity.raw).apply()
     }
-
-    fun loadLoggedPeakIds(): Set<String> =
-        preferences.getStringSet(KEY_LOGGED_PEAK_IDS, emptySet()).orEmpty().toSet()
 
     fun loadSavedWaypoints(): List<SavedWaypoint> {
         val raw = preferences.getString(KEY_SAVED_WAYPOINTS, "[]").orEmpty()
@@ -107,25 +103,6 @@ class AppPreferences(private val preferences: SharedPreferences) {
     fun loadShowsAllWaypointCollections(): Boolean = preferences.getBoolean(KEY_SHOW_ALL_WAYPOINT_COLLECTIONS, true)
     fun saveShowsAllWaypointCollections(value: Boolean) { preferences.edit().putBoolean(KEY_SHOW_ALL_WAYPOINT_COLLECTIONS, value).apply() }
 
-    fun saveLoggedPeakIds(ids: Set<String>) {
-        preferences.edit().putStringSet(KEY_LOGGED_PEAK_IDS, ids).apply()
-    }
-
-    fun loadVisibleStartPlaceProviders(): Set<StartPlaceProvider> =
-        preferences
-            .getStringSet(KEY_VISIBLE_START_PLACE_PROVIDERS, setOf("mountainViews"))
-            .orEmpty()
-            .map(StartPlaceProvider::fromRaw)
-            .filter { it != StartPlaceProvider.Unknown }
-            .toSet()
-            .ifEmpty { setOf(StartPlaceProvider.MountainViews) }
-
-    fun saveVisibleStartPlaceProviders(providers: Set<StartPlaceProvider>) {
-        preferences.edit()
-            .putStringSet(KEY_VISIBLE_START_PLACE_PROVIDERS, providers.map(StartPlaceProviderCodec::rawValue).toSet())
-            .apply()
-    }
-
     fun loadShowsSnailTrail(): Boolean = preferences.getBoolean(KEY_SHOWS_SNAIL_TRAIL, true)
 
     fun saveShowsSnailTrail(value: Boolean) {
@@ -149,12 +126,6 @@ class AppPreferences(private val preferences: SharedPreferences) {
         preferences.edit().putStringSet(KEY_VISIBLE_OPENBAREMAP_DETAILS, details.map(OpenBareMapDetail::rawValue).toSet()).apply()
     }
 
-    fun loadShowsTownlands(): Boolean = preferences.getBoolean(KEY_SHOWS_TOWNLANDS, true)
-
-    fun saveShowsTownlands(value: Boolean) {
-        preferences.edit().putBoolean(KEY_SHOWS_TOWNLANDS, value).apply()
-    }
-
     fun loadMarkerColor(optionID: String, defaultColor: Int): Int {
         val raw = preferences.getString("$KEY_MARKER_COLOR_PREFIX$optionID", null)
         return raw?.toLongOrNull(16)?.toInt() ?: defaultColor
@@ -163,50 +134,6 @@ class AppPreferences(private val preferences: SharedPreferences) {
     fun saveMarkerColor(optionID: String, color: Int) {
         preferences.edit().putString("$KEY_MARKER_COLOR_PREFIX$optionID", color.toUInt().toString(16)).apply()
     }
-
-    fun loadNearestHundredConfiguration(): NearestHundredConfiguration? {
-        val raw = preferences.getString(KEY_NEAREST_HUNDRED_CONFIGURATION, null) ?: return null
-        return runCatching {
-            val json = JSONObject(raw)
-            NearestHundredConfiguration(
-                latitude = json.getDouble("latitude"),
-                longitude = json.getDouble("longitude"),
-                gridReference = json.getString("gridReference"),
-                sourceTitle = json.getString("sourceTitle"),
-            )
-        }.getOrNull()
-    }
-
-    fun saveNearestHundredConfiguration(configuration: NearestHundredConfiguration?) {
-        val editor = preferences.edit()
-        if (configuration == null) {
-            editor.remove(KEY_NEAREST_HUNDRED_CONFIGURATION)
-        } else {
-            editor.putString(
-                KEY_NEAREST_HUNDRED_CONFIGURATION,
-                JSONObject()
-                    .put("latitude", configuration.latitude)
-                    .put("longitude", configuration.longitude)
-                    .put("gridReference", configuration.gridReference)
-                    .put("sourceTitle", configuration.sourceTitle)
-                    .toString()
-            )
-        }
-        editor.apply()
-    }
-
-    fun loadStartPlaceRouteLengthFilter(): StartPlaceRouteLengthFilter =
-        StartPlaceRouteLengthFilter.fromRaw(preferences.getString(KEY_START_PLACE_ROUTE_LENGTH_FILTER, StartPlaceRouteLengthFilter.Off.raw))
-
-    fun saveStartPlaceRouteLengthFilter(value: StartPlaceRouteLengthFilter) {
-        preferences.edit().putString(KEY_START_PLACE_ROUTE_LENGTH_FILTER, value.raw).apply()
-    }
-
-    fun loadSelectedFilterSchema(): FilterSchema =
-        FilterSchema.fromRaw(preferences.getString(KEY_SELECTED_FILTER_SCHEMA, FilterSchema.Classification.raw))
-
-    fun loadSelectedSummarySchema(): FilterSchema =
-        FilterSchema.fromRaw(preferences.getString(KEY_SELECTED_SUMMARY_SCHEMA, FilterSchema.Classification.raw))
 
     fun loadSelectedLayerName(): String {
         val valid = setOf("OpenTopo", "OpenBareMap", "OpenStreetMap", "Satellite")
@@ -226,28 +153,6 @@ class AppPreferences(private val preferences: SharedPreferences) {
         preferences.edit().putString(KEY_MAP_ORIENTATION_MODE, value.raw).apply()
     }
 
-    fun loadSelectedClassificationCodes(): Set<String> =
-        preferences.getStringSet(KEY_SELECTED_CLASSIFICATION_CODES, emptySet()).orEmpty()
-
-    fun loadSelectedHeightBandIds(): Set<String> =
-        preferences.getStringSet(KEY_SELECTED_HEIGHT_BAND_IDS, emptySet()).orEmpty()
-
-    fun saveFilterSelections(
-        schema: FilterSchema,
-        selectedClassificationCodes: Set<String>,
-        selectedHeightBandIds: Set<String>,
-    ) {
-        preferences.edit()
-            .putString(KEY_SELECTED_FILTER_SCHEMA, schema.raw)
-            .putStringSet(KEY_SELECTED_CLASSIFICATION_CODES, selectedClassificationCodes)
-            .putStringSet(KEY_SELECTED_HEIGHT_BAND_IDS, selectedHeightBandIds)
-            .apply()
-    }
-
-    fun saveSelectedSummarySchema(value: FilterSchema) {
-        preferences.edit().putString(KEY_SELECTED_SUMMARY_SCHEMA, value.raw).apply()
-    }
-
     fun loadMapInteractionLocked(): Boolean {
         preferences.edit()
             .remove(KEY_MAP_INTERACTION_LOCKED)
@@ -258,12 +163,6 @@ class AppPreferences(private val preferences: SharedPreferences) {
 
     fun saveMapInteractionLocked(value: Boolean) {
         preferences.edit().putBoolean(KEY_MAP_INTERACTION_LOCKED, value).apply()
-    }
-
-    fun loadShowsHillMarkers(): Boolean = preferences.getBoolean(KEY_SHOWS_HILL_MARKERS, true)
-
-    fun saveShowsHillMarkers(value: Boolean) {
-        preferences.edit().putBoolean(KEY_SHOWS_HILL_MARKERS, value).apply()
     }
 
     fun loadSelectedCacheDetailLevel(): CacheDetailLevel =
@@ -419,24 +318,14 @@ class AppPreferences(private val preferences: SharedPreferences) {
         private const val KEY_WAYPOINT_COLLECTIONS = "worldwideWaypointCollections"
         private const val KEY_SELECTED_WAYPOINT_COLLECTION = "worldwideSelectedWaypointCollection"
         private const val KEY_SHOW_ALL_WAYPOINT_COLLECTIONS = "worldwideShowAllCollections"
-        private const val KEY_LOGGED_PEAK_IDS = "loggedPeakIDs"
-        private const val KEY_VISIBLE_START_PLACE_PROVIDERS = "visibleStartPlaceProviders"
         private const val KEY_SHOWS_SNAIL_TRAIL = "showsSnailTrail"
         private const val KEY_SHOWS_IRISH_GRID = "showsIrishGrid"
         private const val KEY_VISIBLE_OPENBAREMAP_DETAILS = "visibleOpenBareMapDetails"
-        private const val KEY_SHOWS_TOWNLANDS = "showsTownlands"
         private const val KEY_MARKER_COLOR_PREFIX = "markerColor."
-        private const val KEY_NEAREST_HUNDRED_CONFIGURATION = "nearestHundredConfiguration"
-        private const val KEY_START_PLACE_ROUTE_LENGTH_FILTER = "startPlaceRouteLengthFilter"
-        private const val KEY_SELECTED_FILTER_SCHEMA = "selectedFilterSchema"
-        private const val KEY_SELECTED_SUMMARY_SCHEMA = "selectedSummarySchema"
         private const val KEY_SELECTED_LAYER_NAME = "selectedLayerName"
         private const val KEY_MAP_ORIENTATION_MODE = "mapOrientationMode"
-        private const val KEY_SELECTED_CLASSIFICATION_CODES = "selectedClassificationCodes"
-        private const val KEY_SELECTED_HEIGHT_BAND_IDS = "selectedHeightBandIds"
         private const val KEY_MAP_GESTURE_LOCK_ENABLED = "mapGestureLockEnabled"
         private const val KEY_MAP_INTERACTION_LOCKED = "mapInteractionLocked"
-        private const val KEY_SHOWS_HILL_MARKERS = "showsHillMarkers"
         private const val KEY_SELECTED_CACHE_DETAIL_LEVEL = "selectedCacheDetailLevel"
         private const val KEY_SELECTED_TRACK_RECORDING_QUALITY = "selectedTrackRecordingQuality"
         private const val KEY_CACHED_OFFLINE_AREA_NAMES = "cachedOfflineAreaNames"

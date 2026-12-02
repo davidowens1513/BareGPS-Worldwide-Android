@@ -71,7 +71,7 @@ class PermissionPromptCoordinator(
             panelDialogHost.showMessageDialog(
                 title = "Location Off",
                 message = "Location permission was not granted.",
-                body = listOf("The offline map, search, hill lists, waypoints, GPX import, and saved GPX files still work. Enable location in Android Settings to use current position, Go To, Nearest 100 from current position, and GPX recording."),
+                body = listOf("Offline maps, place search, waypoints, GPX import, and saved GPX files still work. Enable precise location in Android Settings to use your current position, Go To, and GPX recording."),
             )
         }
     }

@@ -125,7 +125,6 @@ class OpenBareMapStartupInstrumentedTest {
             assetCache = assetCache,
             rasterTileCacheDirectory = { File(context.filesDir, "rasterTileCache") },
             selectedLayerName = { "OpenBareMap" },
-            showsTownlands = { true },
         )
     }
 

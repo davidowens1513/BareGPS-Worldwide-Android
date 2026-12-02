@@ -1,23 +1,11 @@
 package ie.baregps.worldwide
 
 import android.location.Location
-import android.os.Handler
-import android.os.Looper
 import android.view.View
 import android.widget.TextView
 import org.maplibre.android.geometry.LatLng
 
-class MapStatusOverlayController(
-    private val mainHandler: Handler = Handler(Looper.getMainLooper()),
-    private val hillCountVisibleMillis: Long = 20_000L,
-) {
-    private var lastHillCount: Int? = null
-    private var showHillCount = true
-    private var latestStatus: StatusSnapshot? = null
-    private val hideHillCountRunnable = Runnable {
-        showHillCount = false
-        latestStatus?.let(::renderStatus)
-    }
+class MapStatusOverlayController {
 
     fun update(label: TextView, lines: List<String>) {
         if (lines.isEmpty()) {
@@ -30,7 +18,6 @@ class MapStatusOverlayController(
 
     fun updateStatus(
         label: TextView,
-        hillCount: Int,
         currentLocation: Location?,
         indicatedCoordinate: LatLng?,
         gridReference: (Double, Double) -> String?,
@@ -38,21 +25,13 @@ class MapStatusOverlayController(
     ) {
         val current = currentLocation?.let { gridReference(it.latitude, it.longitude) }
         val indicated = indicatedCoordinate?.let { gridReference(it.latitude, it.longitude) }
-        if (lastHillCount != hillCount) {
-            lastHillCount = hillCount
-            showHillCount = true
-            mainHandler.removeCallbacks(hideHillCountRunnable)
-            mainHandler.postDelayed(hideHillCountRunnable, hillCountVisibleMillis)
-        }
         val status = StatusSnapshot(
             label = label,
-            hillCount = hillCount,
             currentGridReference = current,
             indicatedGridReference = indicated,
             distanceToCentreText = distanceToCentreText(currentLocation, indicatedCoordinate, distanceText),
             gpsAccuracyText = gpsAccuracyText(currentLocation, distanceText),
         )
-        latestStatus = status
         renderStatus(status)
     }
 
@@ -83,8 +62,6 @@ class MapStatusOverlayController(
         update(
             label = status.label,
             lines = MapOverlayDisplay.statusLines(
-                hillCount = status.hillCount,
-                showHillCount = false,
                 currentGridReference = status.currentGridReference,
                 indicatedGridReference = status.indicatedGridReference,
                 distanceToCentreText = status.distanceToCentreText,
@@ -95,7 +72,6 @@ class MapStatusOverlayController(
 
     private data class StatusSnapshot(
         val label: TextView,
-        val hillCount: Int,
         val currentGridReference: String?,
         val indicatedGridReference: String?,
         val distanceToCentreText: String?,

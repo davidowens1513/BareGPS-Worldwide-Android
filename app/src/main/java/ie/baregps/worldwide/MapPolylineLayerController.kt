@@ -9,7 +9,6 @@ class MapPolylineLayerController {
     private val importedGpxPolylines = mutableListOf<Polyline>()
     private val cachedAreaHatches = mutableListOf<Pair<CachedOfflineArea, Polyline>>()
     private val cachedAreaBorders = mutableListOf<Pair<CachedOfflineArea, Polyline>>()
-    private val selectedProviderTrailPolylines = mutableListOf<Polyline>()
     private var goToPolyline: Polyline? = null
     private var breadcrumbTrailPolyline: Polyline? = null
     private val recordingTrailPolylines = mutableListOf<Polyline>()
@@ -124,24 +123,6 @@ class MapPolylineLayerController {
         val line = goToPolyline ?: return
         map?.removePolyline(line)
         goToPolyline = null
-    }
-
-    fun replaceProviderTrail(map: MapLibreMap, coordinateSegments: List<List<LatLng>>, color: Int, width: Float) {
-        clearProviderTrail(map)
-        coordinateSegments.filter { it.size > 1 }.forEach { segment ->
-            selectedProviderTrailPolylines += map.addPolyline(
-                PolylineOptions()
-                    .addAll(segment)
-                    .color(color)
-                    .width(width)
-            )
-        }
-    }
-
-    fun clearProviderTrail(map: MapLibreMap?) {
-        val mapLibre = map ?: return
-        selectedProviderTrailPolylines.forEach { mapLibre.removePolyline(it) }
-        selectedProviderTrailPolylines.clear()
     }
 
     private fun clearCachedAreaOverlays(map: MapLibreMap) {

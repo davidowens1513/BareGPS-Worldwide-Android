@@ -11,7 +11,6 @@ class MapStyleResolver(
     private val assetCache: AssetCache,
     private val rasterTileCacheDirectory: () -> File,
     private val selectedLayerName: () -> String,
-    private val showsTownlands: () -> Boolean,
     private val downloadedOpenBareMapDirectory: () -> File? = { null },
 ) {
     private var localMbtilesServer: LocalMbtilesServer? = null
@@ -22,7 +21,7 @@ class MapStyleResolver(
     fun styleUriForLayer(layerName: String): String = when (layerName) {
         "OpenTopo" -> generatedRasterStyle(
             fileName = "Region-opentopo-android.json",
-            name = "Ireland OpenTopo",
+            name = "Worldwide OpenTopo",
             tileUrl = "https://tile.opentopomap.org/{z}/{x}/{y}.png",
             attribution = "© OpenStreetMap contributors, © OpenTopoMap",
             maxZoom = 17,
@@ -30,14 +29,14 @@ class MapStyleResolver(
         "OpenBareMap" -> resolvedOpenBareMapStyleUri()
         "OpenStreetMap" -> generatedRasterStyle(
             fileName = "Region-standard-android.json",
-            name = "Ireland Standard",
+            name = "Worldwide Standard",
             tileUrl = "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
             attribution = "© OpenStreetMap contributors",
             maxZoom = 19,
         )
         "Satellite" -> generatedRasterStyle(
             fileName = "Region-satellite-android.json",
-            name = "Ireland Satellite",
+            name = "Worldwide Satellite",
             tileUrl = "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
             attribution = "Sources: Esri, Maxar, Earthstar Geographics, USDA, USGS",
             maxZoom = 19,
@@ -139,8 +138,8 @@ class MapStyleResolver(
                   }
                 }
               ],
-              "center": [-8.1, 53.4],
-              "zoom": 6.8
+              "center": [0.0, 20.0],
+              "zoom": 2.0
             }
             """.trimIndent()
         )
@@ -149,10 +148,10 @@ class MapStyleResolver(
 
     private fun localRasterTileUrl(layerDisplayName: String): String {
         val layerName = when (layerDisplayName) {
-            "Ireland OpenTopo" -> "OpenTopo"
+            "Worldwide OpenTopo" -> "OpenTopo"
             "Worldwide OpenTopo fallback" -> "OpenTopo"
-            "Ireland Standard" -> "OpenStreetMap"
-            "Ireland Satellite" -> "Satellite"
+            "Worldwide Standard" -> "OpenStreetMap"
+            "Worldwide Satellite" -> "Satellite"
             else -> selectedLayerName()
         }
         val server = ensureLocalTileServer()
@@ -219,32 +218,14 @@ class MapStyleResolver(
         style.put("glyphs", "${server.baseUrl}/fonts/{fontstack}/{range}.pbf")
         NativeMapSprites.prepare(bundleDirectory)
         style.put("sprite", "${server.baseUrl}/sprites/outdoors-native")
-        var styleJson = style.toString()
-        if (!showsTownlands()) {
-            styleJson = styleJson.withoutTownlands()
-        }
-
         val target = File(cacheDir, "OpenBareMap-resolved-style-android.json")
-        target.writeText(styleJson)
+        target.writeText(style.toString())
         return Uri.fromFile(target).toString()
     }
 
     private fun activeOpenBareMapDirectory(): File =
         downloadedOpenBareMapDirectory()?.takeIf { File(it, "style.json").isFile && File(it, "manifest.json").isFile }
             ?: assetCache.cachedAssetDirectory("MapSupport.bundle")
-
-    private fun String.withoutTownlands(): String {
-        val style = JSONObject(this)
-        style.optJSONObject("sources")?.remove("townlands")
-        val layers = style.optJSONArray("layers") ?: return style.toString()
-        for (index in layers.length() - 1 downTo 0) {
-            val layer = layers.optJSONObject(index) ?: continue
-            if (layer.optString("id") == "townland-labels" || layer.optString("source") == "townlands") {
-                layers.remove(index)
-            }
-        }
-        return style.toString()
-    }
 }
 
 internal fun JSONObject.rewriteTownlandsSourceIfPresent(dataUrl: String) {

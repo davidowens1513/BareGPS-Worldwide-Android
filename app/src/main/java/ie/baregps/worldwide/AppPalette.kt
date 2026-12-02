@@ -1,18 +1,11 @@
 package ie.baregps.worldwide
 
 import android.graphics.Color
-import ie.baregps.worldwide.data.StartPlaceProvider
 
 object AppPalette {
     fun markerColorOptions(): List<MarkerColorOption> = listOf(
-        MarkerColorOption("hills", "Hills"),
-        MarkerColorOption("logged", "Logged Hills"),
         MarkerColorOption("waypoints", "Waypoints"),
         MarkerColorOption("importedWaypoints", "Imported Waypoints"),
-        MarkerColorOption("mvStartPoints", "MountainViews"),
-        MarkerColorOption("coillteStartPoints", "Coillte"),
-        MarkerColorOption("sportIrelandStartPoints", "Sport Ireland"),
-        MarkerColorOption("outscapeStartPoints", "Outscape"),
     )
 
     fun trackColorOptions(): List<MarkerColorOption> = listOf(
@@ -23,27 +16,13 @@ object AppPalette {
     )
 
     fun defaultMarkerColor(optionID: String, blue: Int, green: Int, orange: Int): Int = when (optionID) {
-        "hills" -> orange
-        "logged" -> blue
         "waypoints" -> blue
         "importedWaypoints" -> green
-        "mvStartPoints" -> green
-        "coillteStartPoints" -> Color.rgb(121, 85, 72)
-        "sportIrelandStartPoints" -> Color.rgb(142, 68, 173)
-        "outscapeStartPoints" -> orange
         "snailTrail" -> Color.rgb(255, 59, 48)
         "goToLine" -> Color.rgb(0, 150, 136)
         "recordedTrack" -> Color.rgb(255, 59, 48)
         "importedTrack" -> Color.rgb(0, 150, 136)
         else -> orange
-    }
-
-    fun markerOptionIdForProvider(provider: StartPlaceProvider): String? = when (provider) {
-        StartPlaceProvider.MountainViews -> "mvStartPoints"
-        StartPlaceProvider.SportIreland -> "sportIrelandStartPoints"
-        StartPlaceProvider.Coillte -> "coillteStartPoints"
-        StartPlaceProvider.Outscape -> "outscapeStartPoints"
-        StartPlaceProvider.Unknown -> null
     }
 
     fun markerColorPalette(): List<Int> = listOf(

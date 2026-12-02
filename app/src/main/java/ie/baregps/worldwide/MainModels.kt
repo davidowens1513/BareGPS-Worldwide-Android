@@ -1,11 +1,8 @@
 package ie.baregps.worldwide
 
-import ie.baregps.worldwide.data.Peak
-import ie.baregps.worldwide.data.StartPlace
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.offline.OfflineRegion
-import java.util.Locale
 
 data class GoToTarget(
     val title: String,
@@ -25,16 +22,7 @@ data class RecordingSummary(
 
 data class RecordingAction(val title: String, val enabled: Boolean, val color: Int, val onClick: () -> Unit)
 
-data class ClassificationSection(val title: String, val options: List<FilterOption>)
-
 data class MarkerColorOption(val id: String, val title: String)
-
-data class NearestHundredConfiguration(
-    val latitude: Double,
-    val longitude: Double,
-    val gridReference: String,
-    val sourceTitle: String,
-)
 
 data class OpenBareMapSourceMetadata(
     val sourceName: String,
@@ -50,11 +38,8 @@ enum class RailIcon {
     Question,
     Gear,
     Folder,
-    Filter,
-    Records,
     Drive,
     Play,
-    Weather,
     Layers,
     Scope,
     North,
@@ -67,19 +52,6 @@ enum class MapOrientationMode(val raw: String, val title: String, val descriptio
     companion object {
         fun fromRaw(raw: String?): MapOrientationMode =
             entries.firstOrNull { it.raw == raw } ?: NorthUp
-    }
-}
-
-enum class StartPlaceRouteLengthFilter(val raw: String, val title: String, val minimumLengthMeters: Double?) {
-    Off("off", "Off", null),
-    Minimum1000("minimum1000", "1 km", 1_000.0),
-    Minimum2000("minimum2000", "2 km", 2_000.0),
-    Minimum3000("minimum3000", "3 km", 3_000.0),
-    Minimum5000("minimum5000", "5 km", 5_000.0);
-
-    companion object {
-        fun fromRaw(raw: String?): StartPlaceRouteLengthFilter =
-            entries.firstOrNull { it.raw == raw } ?: Off
     }
 }
 
@@ -120,16 +92,6 @@ enum class TrackRecordingQuality(
                     quality.maximumSamplingIntervalMillis == maximumSamplingIntervalMillis &&
                     quality.minimumTimedSampleDistanceMeters == minimumTimedSampleDistanceMeters
             } ?: Standard
-    }
-}
-
-enum class FilterSchema(val raw: String, val title: String) {
-    Classification("classification", "Classification"),
-    Height("height", "Height");
-
-    companion object {
-        fun fromRaw(raw: String?): FilterSchema =
-            entries.firstOrNull { it.raw == raw } ?: Classification
     }
 }
 
@@ -181,32 +143,8 @@ data class WaypointCollection(
     val waypoints: List<SavedWaypoint>,
 )
 
-enum class SearchKind { Hill, Start, Place }
-
-data class IrelandPlace(
-    val name: String,
-    val irishName: String,
-    val county: String,
-    val latitude: Double,
-    val longitude: Double,
-) {
-    val coordinate: LatLng get() = LatLng(latitude, longitude)
-    val subtitle: String get() = listOf("Place", county).filter { it.isNotBlank() }.joinToString(" • ")
-    val searchableText: String get() = listOf(name, irishName, county).joinToString(" ").lowercase(Locale.getDefault())
-}
-
 data class SearchSuggestion(
     val title: String,
     val subtitle: String,
-    val kind: SearchKind,
     val coordinate: LatLng,
-    val peak: Peak? = null,
-    val start: StartPlace? = null,
-    val place: IrelandPlace? = null,
 )
-
-data class FilterOption(val code: String, val title: String, val count: Int)
-
-data class HeightBandOption(val id: String, val title: String, val includes: (Peak) -> Boolean) {
-    var count: Int = 0
-}

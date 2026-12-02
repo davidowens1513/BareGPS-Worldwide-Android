@@ -1,6 +1,5 @@
 package ie.baregps.worldwide
 
-import ie.baregps.worldwide.data.Peak
 import org.maplibre.android.geometry.LatLng
 
 object GoToTargetFactory {
@@ -17,16 +16,5 @@ object GoToTargetFactory {
             subtitle = MapPointDisplay.goToSubtitle(referenceText),
             coordinate = coordinate,
             showsMapMarker = true,
-        )
-
-    fun peakTarget(
-        peak: Peak,
-        compactElevation: (Double) -> String,
-        gridReferenceText: (Double?, Double?) -> String,
-    ): GoToTarget =
-        GoToTarget(
-            title = peak.name,
-            subtitle = "${compactElevation(peak.heightM)} • Grid Ref: ${gridReferenceText(peak.projectedEastingMeters, peak.projectedNorthingMeters)}",
-            coordinate = LatLng(peak.latitude, peak.longitude),
         )
 }

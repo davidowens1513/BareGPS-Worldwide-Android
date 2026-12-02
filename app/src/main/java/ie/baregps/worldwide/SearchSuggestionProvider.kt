@@ -31,7 +31,6 @@ class SearchSuggestionProvider(context: Context) {
                     SearchSuggestion(
                         title = title,
                         subtitle = subtitle.ifBlank { "Place" },
-                        kind = SearchKind.Place,
                         coordinate = LatLng(address.latitude, address.longitude),
                     )
                 }.distinctBy { "${it.title}|${it.coordinate.latitude}|${it.coordinate.longitude}" }

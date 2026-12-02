@@ -6,7 +6,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import android.graphics.Typeface
 
 object MapBitmaps {
     fun currentLocation(size: Int, blue: Int, haloFill: Int, directionDegrees: Double?): Bitmap {
@@ -36,20 +35,6 @@ object MapBitmaps {
             canvas.drawPath(arrow, paint)
             canvas.restore()
         }
-        return bitmap
-    }
-
-    fun triangle(color: Int, size: Int): Bitmap {
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
-        val path = Path().apply {
-            moveTo(size / 2f, size * 0.15f)
-            lineTo(size * 0.85f, size * 0.78f)
-            lineTo(size * 0.15f, size * 0.78f)
-            close()
-        }
-        canvas.drawPath(path, paint)
         return bitmap
     }
 
@@ -99,21 +84,6 @@ object MapBitmaps {
         return bitmap
     }
 
-    fun mountainViews(size: Int, color: Int): Bitmap {
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.color = color
-        canvas.drawRoundRect(RectF(0f, 0f, size.toFloat(), size.toFloat()), size * 0.22f, size * 0.22f, paint)
-        paint.color = Color.WHITE
-        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        paint.textAlign = Paint.Align.CENTER
-        paint.textSize = size * 0.42f
-        val baseline = size / 2f - (paint.descent() + paint.ascent()) / 2f
-        canvas.drawText("MV", size / 2f, baseline, paint)
-        return bitmap
-    }
-
     fun placeBadge(size: Int, blue: Int): Bitmap {
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -132,80 +102,6 @@ object MapBitmaps {
         return bitmap
     }
 
-    fun peakMarker(
-        markerColor: Int,
-        selected: Boolean,
-        normalSize: Int,
-        selectedSize: Int,
-        selectedMarkerDiameter: Int,
-        haloColor: Int,
-        haloFill: Int,
-        haloStrokeWidth: Float,
-        haloInset: Float,
-    ): Bitmap {
-        val size = if (selected) selectedSize else normalSize
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        if (selected) {
-            paint.color = haloFill
-            canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
-            paint.color = haloColor
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = haloStrokeWidth
-            canvas.drawCircle(size / 2f, size / 2f, size / 2f - haloInset, paint)
-            paint.style = Paint.Style.FILL
-        }
-        val markerDiameter = if (selected) selectedMarkerDiameter else size
-        val markerRadius = markerDiameter / 2f
-        paint.color = Color.WHITE
-        canvas.drawCircle(size / 2f, size / 2f, markerRadius, paint)
-        paint.color = markerColor
-        canvas.drawCircle(size / 2f, size / 2f, markerDiameter / 2.45f, paint)
-        paint.color = Color.WHITE
-        val path = Path().apply {
-            val left = (size - markerDiameter) / 2f
-            val top = (size - markerDiameter) / 2f
-            moveTo(size / 2f, top + markerDiameter * 0.25f)
-            lineTo(left + markerDiameter * 0.74f, top + markerDiameter * 0.68f)
-            lineTo(left + markerDiameter * 0.26f, top + markerDiameter * 0.68f)
-            close()
-        }
-        canvas.drawPath(path, paint)
-        return bitmap
-    }
-
-    fun startMarker(
-        markerColor: Int,
-        selected: Boolean,
-        normalSize: Int,
-        selectedSize: Int,
-        selectedMarkerDiameter: Int,
-        haloColor: Int,
-        haloFill: Int,
-        haloStrokeWidth: Float,
-        haloInset: Float,
-    ): Bitmap {
-        val size = if (selected) selectedSize else normalSize
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        if (selected) {
-            paint.color = haloFill
-            canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
-            paint.color = haloColor
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = haloStrokeWidth
-            canvas.drawCircle(size / 2f, size / 2f, size / 2f - haloInset, paint)
-            paint.style = Paint.Style.FILL
-        }
-        val markerDiameter = if (selected) selectedMarkerDiameter else size
-        paint.color = markerColor
-        canvas.drawCircle(size / 2f, size / 2f, markerDiameter / 2f, paint)
-        drawWalkingFigure(canvas, size / 2f, size / 2f, markerDiameter * 0.42f)
-        return bitmap
-    }
-
     fun savedWaypoint(size: Int, color: Int): Bitmap {
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -216,32 +112,4 @@ object MapBitmaps {
         return bitmap
     }
 
-    fun walkingCircle(color: Int, size: Int): Bitmap {
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        paint.color = color
-        canvas.drawCircle(size / 2f, size / 2f, size * 0.48f, paint)
-        drawWalkingFigure(canvas, size / 2f, size / 2f, size * 0.42f)
-        return bitmap
-    }
-
-    private fun drawWalkingFigure(canvas: Canvas, cx: Float, cy: Float, r: Float) {
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-            strokeWidth = r * 0.17f
-        }
-        canvas.drawCircle(cx + r * 0.02f, cy - r * 0.50f, r * 0.14f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            style = Paint.Style.FILL
-        })
-        canvas.drawLine(cx - r * 0.02f, cy - r * 0.30f, cx - r * 0.14f, cy + r * 0.02f, paint)
-        canvas.drawLine(cx - r * 0.10f, cy - r * 0.18f, cx - r * 0.43f, cy - r * 0.02f, paint)
-        canvas.drawLine(cx - r * 0.08f, cy - r * 0.16f, cx + r * 0.33f, cy - r * 0.03f, paint)
-        canvas.drawLine(cx - r * 0.14f, cy + r * 0.02f, cx - r * 0.42f, cy + r * 0.45f, paint)
-        canvas.drawLine(cx - r * 0.13f, cy + r * 0.02f, cx + r * 0.34f, cy + r * 0.40f, paint)
-    }
 }

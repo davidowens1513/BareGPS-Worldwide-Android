@@ -2,9 +2,9 @@
 
 BareGPS Worldwide Android is the native Android port of BareGPS Worldwide. The
 behavioural specification is the released iOS app, version **2.0.1 (build 135)**.
-The Android implementation starts from the proven BareGPS Ireland Android code
-for MapLibre rendering, offline maps, GPX import/export, waypoints, Go To, and
-foreground-service track recording.
+The Android implementation reuses proven MapLibre rendering, offline-map, GPX,
+waypoint, Go To and foreground-service recording foundations, while following
+the Worldwide iOS product rather than the regional Android app.
 
 The intended result is product parity: controls should be in the same places,
 defaults and navigation results should agree, and a user moving between iOS and
@@ -27,8 +27,9 @@ native permission screens, document picker, notifications, and system settings.
 - Go To Coordinates works offline from the destination-pin control
 - Named GPX waypoint collections can be imported, persisted, filtered, managed and exported
 
-Ireland-specific hills, logging, trail starts, and weather remain only as
-non-visible bootstrap code while reusable components are separated.
+Ireland-specific hill lists, logging, trail starts, weather and placename
+datasets have been removed. Ireland remains available as a downloadable map
+region, and Irish Grid and ITM remain valid Worldwide coordinate choices.
 
 ## Reference projects
 

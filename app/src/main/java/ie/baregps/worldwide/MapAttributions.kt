@@ -6,7 +6,7 @@ object MapAttributions {
             "Map rendering: MapLibre.",
             "Map data: © OpenStreetMap contributors. OpenStreetMap data is available under the Open Database Licence.",
             "Terrain Tiles / Mapzen composite elevation: Copernicus EU-DEM, USGS and NOAA.",
-            "OpenBareMap 2.0: offline all-Ireland map, 20 m contours, Open Sans glyphs and bundled cartography. Source and font notices are included with the map resources.",
+            "OpenBareMap 2.0: downloadable offline regional maps with bundled cartography. Source and font notices are included with each map package.",
         )
         "OpenTopo" -> listOf(
             "Map rendering: MapLibre.",

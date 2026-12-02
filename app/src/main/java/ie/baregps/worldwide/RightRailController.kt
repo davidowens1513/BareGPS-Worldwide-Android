@@ -72,11 +72,6 @@ class RightRailController(
         button.alpha = presentation.alpha
     }
 
-    fun updateFilter(isActive: Boolean) {
-        val button = buttons[RailIcon.Filter] ?: return
-        button.setImageBitmap(iconBitmap(RailIcon.Filter, redDot = isActive, dotColor = Color.rgb(52, 199, 89)))
-    }
-
     private fun circleButton(icon: RailIcon, action: () -> Unit): ImageView =
         ImageView(context).apply {
             setImageBitmap(iconBitmap(icon))

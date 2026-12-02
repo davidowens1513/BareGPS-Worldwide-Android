@@ -82,7 +82,7 @@ class MapWorkflowController(
 
     private fun setInitialCamera(mapLibreMap: MapLibreMap) {
         mapLibreMap.cameraPosition = CameraPosition.Builder()
-            .target(initialCameraTarget() ?: LatLng(51.999471, -9.742687))
+            .target(initialCameraTarget() ?: LatLng(20.0, 0.0))
             .zoom(initialCameraZoom())
             .build()
     }
