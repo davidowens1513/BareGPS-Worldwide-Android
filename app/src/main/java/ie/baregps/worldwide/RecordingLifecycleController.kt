@@ -13,6 +13,7 @@ class RecordingLifecycleController(
     private val startSnailTrailUpdatesIfAllowed: () -> Unit,
     private val updateRecordingUi: () -> Unit,
     private val showNoLocationProvider: () -> Unit,
+    private val continueAfterBatteryWarning: (() -> Unit) -> Unit,
 ) {
     fun begin() {
         if (!permissionCoordinator.hasFineLocationPermission()) {
@@ -31,7 +32,7 @@ class RecordingLifecycleController(
             )
             return
         }
-        startWithPermission()
+        continueAfterBatteryWarning(::startWithPermission)
     }
 
     fun restoreActiveState() {

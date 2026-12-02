@@ -152,6 +152,13 @@ class MainActivity : ComponentActivity() {
             onLocationPermissionGranted = { startSnailTrailUpdatesIfAllowed() },
         )
     }
+    private val batteryOptimizationPromptCoordinator: BatteryOptimizationPromptCoordinator by lazy {
+        BatteryOptimizationPromptCoordinator(
+            context = this,
+            panelDialogHost = panelDialogHost,
+            launchBatterySettings = batteryOptimizationSettingsLauncher::launch,
+        )
+    }
     private lateinit var currentGridRefLabel: TextView
     private var filterDialogCountLabel: TextView? = null
     private var filterDialogShareLabel: TextView? = null
@@ -846,6 +853,7 @@ class MainActivity : ComponentActivity() {
             startSnailTrailUpdatesIfAllowed = ::startSnailTrailUpdatesIfAllowed,
             updateRecordingUi = ::updateRecordingUi,
             showNoLocationProvider = ::showNoLocationProviderDialog,
+            continueAfterBatteryWarning = batteryOptimizationPromptCoordinator::continueAfterWarning,
         )
     }
     private val snailTrailLocationUpdateController: LocationUpdateController by lazy {
@@ -910,6 +918,9 @@ class MainActivity : ComponentActivity() {
     }
     private val notificationPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         permissionCoordinator.handleNotificationPermissionResult(granted)
+    }
+    private val batteryOptimizationSettingsLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        batteryOptimizationPromptCoordinator.handleSettingsReturn()
     }
     private val recordingPointReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
