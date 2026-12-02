@@ -15,7 +15,7 @@ class WaypointsDialogController(
     private var dialog: AlertDialog? = null
 
     fun show(onShown: (AlertDialog) -> Unit) {
-        dialog = panelDialogHost.showPanelDialog(title = "Waypoints") {
+        dialog = panelDialogHost.showPanelDialog(title = "My Waypoints") {
             waypointDialogBuilder.buildWaypoints(
                 parent = this,
                 waypoints = waypoints(),

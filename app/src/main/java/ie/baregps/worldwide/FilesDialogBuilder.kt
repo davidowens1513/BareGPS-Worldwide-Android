@@ -18,6 +18,7 @@ class FilesDialogBuilder(
         onSavedGpxFiles: () -> Unit,
         onSaveImportedGpx: () -> Unit,
         onClearImportedGpx: () -> Unit,
+        onImportWaypointCollections: () -> Unit,
         onWaypointCollections: () -> Unit,
         onWaypoints: () -> Unit,
     ) {
@@ -28,6 +29,7 @@ class FilesDialogBuilder(
         parent.actionButton("Save Imported GPX", onSaveImportedGpx)
         parent.actionButton("Clear Imported GPX", onClearImportedGpx)
         parent.heading("Waypoints")
+        parent.actionButton("Import Waypoint Collections", onImportWaypointCollections)
         parent.actionButton("Waypoint Collections", onWaypointCollections)
         parent.actionButton("My Waypoints", onWaypoints)
     }

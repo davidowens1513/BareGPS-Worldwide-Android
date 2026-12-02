@@ -1410,6 +1410,10 @@ class MainActivity : ComponentActivity() {
                 latestPanelDialog?.dismiss()
                 importedGpxWorkflowController.clear()
             },
+            onImportWaypointCollections = {
+                latestPanelDialog?.dismiss()
+                launchWaypointCollectionImport()
+            },
             onWaypointCollections = {
                 latestPanelDialog?.dismiss()
                 showWaypointCollections()
@@ -1464,19 +1468,28 @@ class MainActivity : ComponentActivity() {
 
     private fun showWaypointCollections() {
         val collections = waypointCollectionStore.collections()
-        latestPanelDialog = panelDialogHost.showActionDialog(
+        val showsAllCollections = waypointCollectionStore.showsAll()
+        latestPanelDialog = panelDialogHost.showPanelDialog(
             title = "Waypoint Collections",
-            message = "Import GPX waypoints as a named collection. Display all collections or choose one.",
-            actions = listOf(
-                PanelDialogAction("Import Collection from GPX") { launchWaypointCollectionImport() },
-                PanelDialogAction(if (waypointCollectionStore.showsAll()) "Showing All Collections" else "Show All Collections") {
-                    waypointCollectionStore.showAll()
-                    reloadSavedWaypointMarkers()
+        ) {
+            waypointDialogBuilder.buildCollections(
+                parent = this,
+                collections = collections,
+                showsAll = showsAllCollections,
+                onShowAll = {
+                    if (!showsAllCollections) {
+                        latestPanelDialog?.dismiss()
+                        waypointCollectionStore.showAll()
+                        reloadSavedWaypointMarkers()
+                        showWaypointCollections()
+                    }
                 },
-            ) + collections.map { collection ->
-                PanelDialogAction("${collection.name} (${collection.waypoints.size})") { showCollectionActions(collection) }
-            } + PanelDialogAction("Done", PanelDialogActionRole.Cancel) {},
-        )
+                onOpen = { collection ->
+                    latestPanelDialog?.dismiss()
+                    showCollectionActions(collection)
+                },
+            )
+        }
     }
 
     private fun showCollectionActions(collection: WaypointCollection) {

@@ -49,7 +49,7 @@ object AboutContent {
 
     val postMenuSections = listOf(
         AboutTextSection("Files", listOf(
-            "Tap the folder icon to open the Files dialog. GPX Files contains Import GPX Track and Saved GPX Files. Displayed GPX contains Save Imported GPX and Clear Imported GPX. Waypoints contains Waypoint Collections and My Waypoints.",
+            "Tap the folder icon to open the Files dialog. GPX Files contains Import GPX Track and Saved GPX Files. Displayed GPX contains Save Imported GPX and Clear Imported GPX. Waypoints contains Import Waypoint Collections, Waypoint Collections and My Waypoints.",
         )),
         AboutTextSection("Coordinates", listOf(
             "In Settings, Grid Reference offers Automatic, Irish Grid, British National Grid, ITM, latitude/longitude, UTM and MGRS. Automatic uses the local grid in Ireland and Britain, and latitude/longitude elsewhere. Regional formats fall back to latitude/longitude outside their supported area. UTM and MGRS cover latitudes 80° south to 84° north. Tap the destination-pin button directly below Search for Go To Coordinates, which works without an internet connection.",

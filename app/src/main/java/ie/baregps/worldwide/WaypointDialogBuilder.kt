@@ -37,6 +37,30 @@ class WaypointDialogBuilder(
         }
     }
 
+    fun buildCollections(
+        parent: LinearLayout,
+        collections: List<WaypointCollection>,
+        showsAll: Boolean,
+        onShowAll: () -> Unit,
+        onOpen: (WaypointCollection) -> Unit,
+    ) {
+        parent.sectionText("Named waypoint collections. Open one to view, show, export, rename, or delete it.")
+        parent.actionLink(if (showsAll) "Showing All Collections" else "Show All Collections", onShowAll)
+        if (collections.isEmpty()) {
+            parent.sectionText("No waypoint collections yet. Import one from Files.")
+        } else {
+            collections.forEach { collection ->
+                val count = collection.waypoints.size
+                parent.listRow(
+                    title = collection.name,
+                    subtitle = "$count ${if (count == 1) "waypoint" else "waypoints"}",
+                    contentDescription = "Actions for ${collection.name}",
+                    onClick = { onOpen(collection) },
+                )
+            }
+        }
+    }
+
     fun buildMapPointActions(
         parent: LinearLayout,
         reference: String,
@@ -148,6 +172,22 @@ class WaypointDialogBuilder(
         onRename: (SavedWaypoint) -> Unit,
         onDelete: (SavedWaypoint) -> Unit,
     ) {
+        listRow(
+            title = waypoint.name,
+            subtitle = subtitle(waypoint),
+            contentDescription = "Actions for ${waypoint.name}",
+            onClick = {
+                showWaypointListActions(waypoint, subtitle(waypoint), onOpen, onGoTo, onRename, onDelete)
+            },
+        )
+    }
+
+    private fun LinearLayout.listRow(
+        title: String,
+        subtitle: String,
+        contentDescription: String,
+        onClick: () -> Unit,
+    ) {
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -155,14 +195,12 @@ class WaypointDialogBuilder(
             minimumHeight = dp(54)
             isClickable = true
             isFocusable = true
-            setOnClickListener {
-                showWaypointListActions(waypoint, subtitle(waypoint), onOpen, onGoTo, onRename, onDelete)
-            }
+            setOnClickListener { onClick() }
         }
         val textColumn = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             addView(TextView(context).apply {
-                text = waypoint.name
+                text = title
                 textSize = 15f
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(Color.BLACK)
@@ -170,7 +208,7 @@ class WaypointDialogBuilder(
                 ellipsize = TextUtils.TruncateAt.END
             }, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             addView(TextView(context).apply {
-                text = subtitle(waypoint)
+                text = subtitle
                 textSize = 13f
                 setTextColor(Color.rgb(140, 140, 145))
                 setPadding(0, dp(2), 0, 0)
@@ -185,7 +223,7 @@ class WaypointDialogBuilder(
             setTextColor(Color.rgb(174, 174, 178))
             gravity = Gravity.CENTER
             includeFontPadding = false
-            contentDescription = "Actions for ${waypoint.name}"
+            this.contentDescription = contentDescription
         }, LinearLayout.LayoutParams(dp(24), LinearLayout.LayoutParams.MATCH_PARENT))
         addView(row, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         addView(android.view.View(context).apply {
