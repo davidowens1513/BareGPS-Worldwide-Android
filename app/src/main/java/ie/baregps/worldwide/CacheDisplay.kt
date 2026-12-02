@@ -7,8 +7,11 @@ object CacheDisplay {
     fun canCacheLayer(layerName: String): Boolean =
         layerName == "OpenTopo" || layerName == "Satellite"
 
-    fun actionTitle(layerName: String): String =
-        if (canCacheLayer(layerName)) "Save Visible Area for Offline Use" else "Caching Unavailable for $layerName"
+    fun actionTitle(layerName: String, isDownloading: Boolean = false): String = when {
+        isDownloading -> "Downloading…"
+        !canCacheLayer(layerName) -> "Offline Save Unavailable"
+        else -> "Save Visible Area for Offline Use"
+    }
 
     fun sourceMaxZoom(layerName: String, fallbackMaxZoom: Int): Int = when (layerName) {
         "OpenTopo" -> 17
@@ -19,7 +22,7 @@ object CacheDisplay {
     fun areaDetailText(area: CachedOfflineArea, byteFormatter: (Long) -> String): String =
         buildString {
             append("${area.detailLevel.title} • ${area.status.title} • ${byteFormatter(area.byteCount)}")
-            if (!area.statusMessage.isNullOrBlank()) {
+            if (area.status == CachedAreaStatus.Failed && !area.statusMessage.isNullOrBlank()) {
                 append("\n${area.statusMessage}")
             }
         }

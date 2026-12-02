@@ -13,7 +13,7 @@ class SavedGpxFileWorkflowController(
     private val showAppDialog: (String, String, List<String>) -> Unit,
 ) {
     fun open(file: File) {
-        actionCoordinator.run {
+        actionCoordinator.open {
             handleImportResult(
                 gpxImportManager.importFromFile(file),
                 "Unable to open saved GPX file.",
@@ -23,31 +23,27 @@ class SavedGpxFileWorkflowController(
     }
 
     fun share(file: File) {
-        actionCoordinator.run {
+        actionCoordinator.open {
             exportSharer.shareExistingFile(file, "application/gpx+xml", "Could not share the selected GPX file.")
         }
     }
 
     fun promptRename(file: File) {
-        actionCoordinator.run {
-            savedGpxDialogBuilder.promptRename(file) { selectedFile, proposedName ->
-                runCatching { gpxStorage.renameSaved(selectedFile, proposedName) }
-                    .onSuccess { refreshSavedGpxFilesDialog() }
-                    .onFailure { error ->
-                        showAppDialog("Rename Failed", error.localizedMessage ?: "Could not rename the selected GPX file.", emptyList())
-                    }
-            }
+        savedGpxDialogBuilder.promptRename(file) { selectedFile, proposedName ->
+            runCatching { gpxStorage.renameSaved(selectedFile, proposedName) }
+                .onSuccess { refreshSavedGpxFilesDialog() }
+                .onFailure { error ->
+                    showAppDialog("Rename Failed", error.localizedMessage ?: "Could not rename the selected GPX file.", emptyList())
+                }
         }
     }
 
     fun confirmDelete(file: File) {
-        actionCoordinator.run {
-            savedGpxDialogBuilder.confirmDelete(file) { selectedFile ->
-                if (gpxStorage.deleteSaved(selectedFile)) {
-                    refreshSavedGpxFilesDialog()
-                } else {
-                    showAppDialog("Delete Failed", "Could not delete the selected GPX file.", emptyList())
-                }
+        savedGpxDialogBuilder.confirmDelete(file) { selectedFile ->
+            if (gpxStorage.deleteSaved(selectedFile)) {
+                refreshSavedGpxFilesDialog()
+            } else {
+                showAppDialog("Delete Failed", "Could not delete the selected GPX file.", emptyList())
             }
         }
     }

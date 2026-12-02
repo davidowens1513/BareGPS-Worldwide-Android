@@ -22,7 +22,6 @@ class OfflineCacheWorkflowController(
     private val showCacheProgress: (String) -> Unit,
     private val refreshOfflineRegionInventory: () -> Unit,
     private val refreshCachingDialogIfOpen: () -> Unit,
-    private val areaDetailText: (CachedOfflineArea) -> String,
     private val showAppDialog: (String, String, List<String>) -> Unit,
     private val dp: (Int) -> Int,
 ) {
@@ -36,7 +35,7 @@ class OfflineCacheWorkflowController(
             )
             return
         }
-        if (activeOfflineRegion != null) {
+        if (activeOfflineRegion != null || cachedOfflineAreaState.areas.any { it.status == CachedAreaStatus.Downloading }) {
             showAppDialog(
                 "Download In Progress",
                 "Wait for the current offline area to finish downloading before saving another one.",
@@ -59,7 +58,6 @@ class OfflineCacheWorkflowController(
 
     fun focus(area: CachedOfflineArea) {
         map()?.animateCamera(CameraUpdateFactory.newLatLngBounds(area.bounds, dp(48), dp(72), dp(48), dp(96)))
-        showAreaDialog(area)
     }
 
     fun confirmDelete(area: CachedOfflineArea) {
@@ -107,22 +105,35 @@ class OfflineCacheWorkflowController(
             maximumUsableZoom = maximumUsableZoom(),
         )
 
-    private fun showAreaDialog(area: CachedOfflineArea) {
-        cachedAreaDialogBuilder.showAreaDialog(
-            area = area,
-            detailText = areaDetailText(area),
-            onRename = ::promptRename,
-            onRetry = ::retry,
-            onDelete = ::confirmDelete,
-        )
-    }
-
     private fun promptRename(area: CachedOfflineArea) {
         cachedAreaDialogBuilder.promptRename(area, cachedOfflineAreaRenameController::rename)
     }
 
     private fun retry(area: CachedOfflineArea) {
-        val region = area.region ?: return
+        val region = area.region
+        if (region == null) {
+            val layerName = listOf("OpenTopo", "Satellite").firstOrNull { candidate ->
+                area.statusMessage?.contains(candidate, ignoreCase = true) == true
+            } ?: selectedLayerName().takeIf(CacheDisplay::canCacheLayer) ?: "OpenTopo"
+            val zoomRange = effectiveZoomRange(area.bounds, layerName, area.detailLevel) ?: run {
+                showAppDialog(
+                    "Area Too Large",
+                    "Zoom in further or choose Light caching. The current visible area would require too many tiles to save reliably.",
+                    emptyList(),
+                )
+                return
+            }
+            appPreferences.clearTransientCacheMetadata(area.id)
+            rasterTileCacheDownloadController.start(
+                id = area.id,
+                name = area.name,
+                layerName = layerName,
+                bounds = area.bounds,
+                detailLevel = area.detailLevel,
+                zoomRange = zoomRange,
+            )
+            return
+        }
         appPreferences.clearTransientCacheMetadata(area.id)
         setActiveRegion(region)
         observeOfflineRegion(region, area.id)

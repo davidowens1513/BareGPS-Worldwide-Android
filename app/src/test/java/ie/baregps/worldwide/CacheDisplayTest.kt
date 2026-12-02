@@ -15,6 +15,13 @@ class CacheDisplayTest {
     }
 
     @Test
+    fun cachingActionTitlesMatchIosState() {
+        assertEquals("Save Visible Area for Offline Use", CacheDisplay.actionTitle("OpenTopo"))
+        assertEquals("Offline Save Unavailable", CacheDisplay.actionTitle("OpenBareMap"))
+        assertEquals("Downloading…", CacheDisplay.actionTitle("Satellite", isDownloading = true))
+    }
+
+    @Test
     fun cacheDetailZoomRangesMatchIosDefaults() {
         assertEquals(8.0, CacheDetailLevel.Light.minZoom, 0.0)
         assertEquals(12.0, CacheDetailLevel.Light.maxZoom, 0.0)
@@ -29,6 +36,16 @@ class CacheDisplayTest {
         val text = CacheDisplay.progressText(completed = 3, expected = 4, bytes = 2048L) { "${it}b" }
 
         assertEquals("3 of 4 tiles cached (75%) • 2048b", text)
+    }
+
+    @Test
+    fun cachedAreaDetailOnlyAddsFailureMessageForFailedAreas() {
+        val bounds = org.maplibre.android.geometry.LatLngBounds.from(54.0, -6.0, 53.0, -7.0)
+        val ready = CachedOfflineArea("ready", "Ready", CacheDetailLevel.Standard, bounds, CachedAreaStatus.Ready, 10L, "OpenTopo • 1/1 tiles", null)
+        val failed = CachedOfflineArea("failed", "Failed", CacheDetailLevel.Standard, bounds, CachedAreaStatus.Failed, 10L, "No network connection.", null)
+
+        assertEquals("Standard • Ready • 10 B", CacheDisplay.areaDetailText(ready) { "$it B" })
+        assertEquals("Standard • Failed • 10 B\nNo network connection.", CacheDisplay.areaDetailText(failed) { "$it B" })
     }
 
     @Test

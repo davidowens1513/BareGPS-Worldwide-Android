@@ -14,16 +14,25 @@ class CachedOfflineAreaRenameController(
             cachedAreas(),
             excludeId = area.id,
         )
+        if (area.region == null) {
+            appPreferences.saveManualCachedAreas(
+                cachedAreas().map { existing ->
+                    if (existing.id == area.id) existing.copy(name = resolved) else existing
+                }
+            )
+            finish()
+            return
+        }
         val overrides = appPreferences.loadCacheNameOverrides().toMutableMap()
         overrides[area.id] = resolved
         appPreferences.saveCacheNameOverrides(overrides)
-        area.region?.updateMetadata(
+        area.region.updateMetadata(
             OfflineCacheMetadata.encodeContext(OfflinePackContext(area.id, resolved, area.detailLevel)),
             object : OfflineRegion.OfflineRegionUpdateMetadataCallback {
                 override fun onUpdate(metadata: ByteArray) = finish()
                 override fun onError(error: String) = finish()
             },
-        ) ?: finish()
+        )
     }
 
     private fun finish() {

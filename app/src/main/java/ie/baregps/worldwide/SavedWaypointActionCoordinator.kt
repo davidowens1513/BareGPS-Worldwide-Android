@@ -10,6 +10,11 @@ class SavedWaypointActionCoordinator(
         action()
     }
 
+    fun open(action: () -> Unit) {
+        dismissWaypointsDialog()
+        action()
+    }
+
     fun edit(action: () -> Unit) {
         dismissWaypointsDialog()
         action()

@@ -60,7 +60,6 @@ class BuilderSmokeInstrumentedTest {
                 selectedDetailLevel = CacheDetailLevel.Light,
                 cachedAreas = cachedAreas,
                 cacheActionTitle = CacheDisplay.actionTitle("OpenTopo"),
-                canCacheCurrentLayer = true,
                 totalCachedText = "1 KB",
                 areaDetailText = { "Light • Ready • 1 KB" },
                 onDetailLevelSelected = {},
@@ -78,7 +77,7 @@ class BuilderSmokeInstrumentedTest {
         rebuild()
         assertNotNull(textView(parent, "Test cache"))
 
-        textView(parent, "Delete")!!.performClick()
+        viewWithContentDescription(parent, "Delete Test cache")!!.performClick()
 
         assertNotNull(textView(parent, "No offline areas saved yet."))
     }
@@ -96,6 +95,16 @@ class BuilderSmokeInstrumentedTest {
         }
         visit(root)
         return matches
+    }
+
+    private fun viewWithContentDescription(root: View, description: String): View? {
+        if (root.contentDescription?.toString() == description) return root
+        if (root is android.view.ViewGroup) {
+            for (index in 0 until root.childCount) {
+                viewWithContentDescription(root.getChildAt(index), description)?.let { return it }
+            }
+        }
+        return null
     }
 
     private fun View.clickableParent(): View {

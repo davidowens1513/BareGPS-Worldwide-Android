@@ -8,6 +8,7 @@ class CachingDialogController(
     private val selectedDetailLevel: () -> CacheDetailLevel,
     private val cachedAreas: () -> List<CachedOfflineArea>,
     private val selectedLayerName: () -> String,
+    private val hasActiveDownload: () -> Boolean,
     private val totalCachedText: () -> String,
     private val areaDetailText: (CachedOfflineArea) -> String,
     private val onDetailLevelSelected: (CacheDetailLevel) -> Unit,
@@ -20,19 +21,26 @@ class CachingDialogController(
     private var dialog: AlertDialog? = null
 
     fun show(onShown: (AlertDialog) -> Unit) {
+        dialog?.takeIf { it.isShowing }?.dismiss()
         dialog = panelDialogHost.showPanelDialog(title = "Caching") {
             val layerName = selectedLayerName()
+            val isDownloading = hasActiveDownload()
             cachingDialogBuilder.build(
                 parent = this,
                 selectedDetailLevel = selectedDetailLevel(),
                 cachedAreas = cachedAreas(),
-                cacheActionTitle = CacheDisplay.actionTitle(layerName),
-                canCacheCurrentLayer = CacheDisplay.canCacheLayer(layerName),
+                cacheActionTitle = CacheDisplay.actionTitle(layerName, isDownloading),
                 totalCachedText = totalCachedText(),
                 areaDetailText = areaDetailText,
                 onDetailLevelSelected = onDetailLevelSelected,
-                onSaveArea = onSaveArea,
-                onFocusArea = onFocusArea,
+                onSaveArea = {
+                    dialog?.dismiss()
+                    onSaveArea()
+                },
+                onFocusArea = { area ->
+                    dialog?.dismiss()
+                    onFocusArea(area)
+                },
                 onRenameOrRetry = onRenameOrRetry,
                 onDeleteArea = onDeleteArea,
                 onDeleteAll = onDeleteAll,

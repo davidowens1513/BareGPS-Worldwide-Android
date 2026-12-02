@@ -40,7 +40,6 @@ class ImportedGpxWorkflowController(
     fun saveCurrentImport() {
         val imported = importedGpxMapController.currentImport
         if (imported == null || (imported.waypoints.isEmpty() && imported.trackSegments.isEmpty())) {
-            showAppDialog("Save Imported GPX", "No imported GPX is currently shown on the map.", emptyList())
             return
         }
         gpxDialogBuilder.promptImportedName(importedGpxMapController.currentName ?: GpxFileSupport.IMPORTED_GPX_FALLBACK_NAME) { proposedName ->

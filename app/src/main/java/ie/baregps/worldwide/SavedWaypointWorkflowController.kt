@@ -33,7 +33,7 @@ class SavedWaypointWorkflowController(
             subtitle = subtitle(waypoint),
             onGoTo = { selected -> savedWaypointActionCoordinator.goTo { startGoTo(selected) } },
             onRename = { selected -> savedWaypointActionCoordinator.edit { promptRename(selected) } },
-            onDelete = { selected -> savedWaypointActionCoordinator.edit { confirmDelete(selected) } },
+            onDelete = { selected -> savedWaypointActionCoordinator.edit { delete(selected) } },
         )
     }
 
@@ -44,11 +44,9 @@ class SavedWaypointWorkflowController(
         }
     }
 
-    fun confirmDelete(waypoint: SavedWaypoint) {
-        waypointDialogBuilder.confirmDelete(waypoint) { selectedWaypoint ->
-            savedWaypointStore.delete(selectedWaypoint)
-            refresh()
-        }
+    fun delete(waypoint: SavedWaypoint) {
+        savedWaypointStore.delete(waypoint)
+        refresh()
     }
 
     fun reloadMarkers() {
@@ -65,6 +63,7 @@ class SavedWaypointWorkflowController(
     }
 
     private fun save(rawName: String, coordinate: LatLng) {
+        if (rawName.isBlank()) return
         savedWaypointStore.add(rawName, coordinate, System.currentTimeMillis()) { UUID.randomUUID().toString() }
         refresh()
     }

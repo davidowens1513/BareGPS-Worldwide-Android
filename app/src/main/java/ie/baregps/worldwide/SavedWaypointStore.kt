@@ -43,7 +43,9 @@ class SavedWaypointStore(
     }
 
     override fun defaultName(coordinate: LatLng): String =
-        WaypointFormatter.defaultName(all().map { it.name })
+        WorldwideCoordinates.reference(coordinate.latitude, coordinate.longitude, appPreferences)
+            ?.let { "Waypoint $it" }
+            ?: "Waypoint"
 
     override fun subtitle(waypoint: SavedWaypoint): String =
         WorldwideCoordinates.reference(waypoint.latitude, waypoint.longitude, appPreferences)?.let { "Grid Ref: $it" }

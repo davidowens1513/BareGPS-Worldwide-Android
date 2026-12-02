@@ -7,7 +7,6 @@ class SavedGpxFilesDialogController(
     private val panelDialogHost: PanelDialogHost,
     private val savedGpxDialogBuilder: SavedGpxDialogBuilder,
     private val items: () -> List<SavedGpxFileListItem>,
-    private val onEmpty: () -> Unit,
     private val onOpen: (File) -> Unit,
     private val onShare: (File) -> Unit,
     private val onRename: (File) -> Unit,
@@ -17,10 +16,6 @@ class SavedGpxFilesDialogController(
 
     fun show(onShown: (AlertDialog) -> Unit) {
         val currentItems = items()
-        if (currentItems.isEmpty()) {
-            onEmpty()
-            return
-        }
         dialog = panelDialogHost.showPanelDialog(title = "Saved GPX Files") {
             savedGpxDialogBuilder.build(
                 parent = this,

@@ -1,18 +1,12 @@
 package ie.baregps.worldwide
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.InputType
 import android.text.TextUtils
 import android.view.Gravity
 import android.widget.EditText
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.setPadding
@@ -28,16 +22,17 @@ class WaypointDialogBuilder(
         parent: LinearLayout,
         waypoints: List<SavedWaypoint>,
         subtitle: (SavedWaypoint) -> String,
+        onOpen: (SavedWaypoint) -> Unit,
         onGoTo: (SavedWaypoint) -> Unit,
         onRename: (SavedWaypoint) -> Unit,
         onDelete: (SavedWaypoint) -> Unit,
     ) {
-        parent.sectionHeading("Saved Waypoints")
+        parent.sectionText("Saved waypoints. Open them on the map, use Go To, rename, or delete.")
         if (waypoints.isEmpty()) {
             parent.sectionText("No saved waypoints yet.")
         } else {
             waypoints.forEach { waypoint ->
-                parent.waypointRow(waypoint, subtitle, onGoTo, onRename, onDelete)
+                parent.waypointRow(waypoint, subtitle, onOpen, onGoTo, onRename, onDelete)
             }
         }
     }
@@ -76,6 +71,7 @@ class WaypointDialogBuilder(
     fun promptSave(coordinate: LatLng, defaultName: String, onSave: (String, LatLng) -> Unit) {
         val input = EditText(context).apply {
             setText(defaultName)
+            hint = "Waypoint name"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
             setSingleLine(true)
             setPadding(dp(16), dp(12), dp(16), dp(12))
@@ -107,9 +103,31 @@ class WaypointDialogBuilder(
         )
     }
 
+    private fun showWaypointListActions(
+        waypoint: SavedWaypoint,
+        subtitle: String,
+        onOpen: (SavedWaypoint) -> Unit,
+        onGoTo: (SavedWaypoint) -> Unit,
+        onRename: (SavedWaypoint) -> Unit,
+        onDelete: (SavedWaypoint) -> Unit,
+    ) {
+        panelDialogHost.showActionDialog(
+            title = waypoint.name,
+            message = subtitle,
+            actions = listOf(
+                PanelDialogAction("Open on Map") { onOpen(waypoint) },
+                PanelDialogAction("Go To") { onGoTo(waypoint) },
+                PanelDialogAction("Rename") { onRename(waypoint) },
+                PanelDialogAction("Delete", PanelDialogActionRole.Destructive) { onDelete(waypoint) },
+                PanelDialogAction("Cancel", PanelDialogActionRole.Cancel) {},
+            ),
+        )
+    }
+
     fun promptRename(waypoint: SavedWaypoint, onRename: (SavedWaypoint, String) -> Unit) {
         val input = EditText(context).apply {
             setText(waypoint.name)
+            hint = "Waypoint name"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
             setSingleLine(true)
             setPadding(dp(16), dp(12), dp(16), dp(12))
@@ -117,25 +135,15 @@ class WaypointDialogBuilder(
         panelDialogHost.showInputDialog(
             title = "Rename Waypoint",
             input = input,
-            primaryTitle = "Rename",
+            primaryTitle = "Save",
             onPrimary = { onRename(waypoint, input.text.toString()) },
-        )
-    }
-
-    fun confirmDelete(waypoint: SavedWaypoint, onDelete: (SavedWaypoint) -> Unit) {
-        panelDialogHost.showActionDialog(
-            title = "Delete Waypoint?",
-            message = "Remove \"${waypoint.name}\"?",
-            actions = listOf(
-                PanelDialogAction("Delete", PanelDialogActionRole.Destructive) { onDelete(waypoint) },
-                PanelDialogAction("Cancel", PanelDialogActionRole.Cancel) {},
-            ),
         )
     }
 
     private fun LinearLayout.waypointRow(
         waypoint: SavedWaypoint,
         subtitle: (SavedWaypoint) -> String,
+        onOpen: (SavedWaypoint) -> Unit,
         onGoTo: (SavedWaypoint) -> Unit,
         onRename: (SavedWaypoint) -> Unit,
         onDelete: (SavedWaypoint) -> Unit,
@@ -143,7 +151,13 @@ class WaypointDialogBuilder(
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(8), 0, dp(8))
+            setPadding(dp(12), dp(10), dp(8), dp(10))
+            minimumHeight = dp(54)
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                showWaypointListActions(waypoint, subtitle(waypoint), onOpen, onGoTo, onRename, onDelete)
+            }
         }
         val textColumn = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -165,75 +179,18 @@ class WaypointDialogBuilder(
             }, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
         row.addView(textColumn, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        row.addView(waypointIconButton(WaypointRowIcon.GoTo, "Go To ${waypoint.name}", blue) { onGoTo(waypoint) })
-        row.addView(waypointIconButton(WaypointRowIcon.Rename, "Rename ${waypoint.name}", blue) { onRename(waypoint) })
-        row.addView(waypointIconButton(WaypointRowIcon.Delete, "Delete ${waypoint.name}", Color.rgb(218, 55, 48)) { onDelete(waypoint) })
+        row.addView(TextView(context).apply {
+            text = "›"
+            textSize = 26f
+            setTextColor(Color.rgb(174, 174, 178))
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            contentDescription = "Actions for ${waypoint.name}"
+        }, LinearLayout.LayoutParams(dp(24), LinearLayout.LayoutParams.MATCH_PARENT))
         addView(row, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-    }
-
-    private fun waypointIconButton(
-        icon: WaypointRowIcon,
-        description: String,
-        color: Int,
-        onClick: () -> Unit,
-    ): ImageView =
-        ImageView(context).apply {
-            setImageBitmap(waypointIconBitmap(icon, dp(18), color))
-            contentDescription = description
-            background = AppDrawables.ovalButtonBackground(dp(1))
-            setPadding(dp(5))
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { onClick() }
-            layoutParams = LinearLayout.LayoutParams(dp(29), dp(29)).apply {
-                leftMargin = dp(4)
-            }
-        }
-
-    private fun waypointIconBitmap(icon: WaypointRowIcon, size: Int, color: Int): Bitmap {
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.color = color
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-            strokeWidth = size * 0.095f
-            style = Paint.Style.STROKE
-        }
-        val w = size.toFloat()
-
-        fun line(x1: Float, y1: Float, x2: Float, y2: Float) = canvas.drawLine(x1, y1, x2, y2, paint)
-
-        when (icon) {
-            WaypointRowIcon.GoTo -> {
-                paint.style = Paint.Style.FILL
-                val arrow = Path().apply {
-                    moveTo(w * 0.50f, w * 0.10f)
-                    lineTo(w * 0.78f, w * 0.86f)
-                    lineTo(w * 0.50f, w * 0.72f)
-                    lineTo(w * 0.22f, w * 0.86f)
-                    close()
-                }
-                canvas.drawPath(arrow, paint)
-            }
-            WaypointRowIcon.Rename -> {
-                line(w * 0.18f, w * 0.30f, w * 0.56f, w * 0.30f)
-                line(w * 0.18f, w * 0.48f, w * 0.46f, w * 0.48f)
-                line(w * 0.18f, w * 0.66f, w * 0.36f, w * 0.66f)
-                line(w * 0.52f, w * 0.76f, w * 0.78f, w * 0.50f)
-                line(w * 0.70f, w * 0.42f, w * 0.86f, w * 0.58f)
-                line(w * 0.47f, w * 0.82f, w * 0.58f, w * 0.78f)
-            }
-            WaypointRowIcon.Delete -> {
-                val body = RectF(w * 0.28f, w * 0.34f, w * 0.72f, w * 0.82f)
-                canvas.drawRoundRect(body, w * 0.05f, w * 0.05f, paint)
-                line(w * 0.22f, w * 0.28f, w * 0.78f, w * 0.28f)
-                line(w * 0.40f, w * 0.20f, w * 0.60f, w * 0.20f)
-                line(w * 0.42f, w * 0.44f, w * 0.42f, w * 0.72f)
-                line(w * 0.58f, w * 0.44f, w * 0.58f, w * 0.72f)
-            }
-        }
-        return bitmap
+        addView(android.view.View(context).apply {
+            setBackgroundColor(Color.rgb(229, 229, 234))
+        }, LinearLayout.LayoutParams.MATCH_PARENT, dp(1))
     }
 
     private fun LinearLayout.card(build: LinearLayout.() -> Unit) {
@@ -253,17 +210,6 @@ class WaypointDialogBuilder(
             this.text = text
             textSize = 13f
             setTextColor(Color.rgb(140, 140, 145))
-            gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(0, dp(8), 0, dp(8))
-        }, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-    }
-
-    private fun LinearLayout.sectionHeading(text: String) {
-        addView(TextView(context).apply {
-            this.text = text
-            textSize = 15f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(92, 92, 98))
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(0, dp(8), 0, dp(8))
         }, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
@@ -293,10 +239,4 @@ class WaypointDialogBuilder(
             setOnClickListener { onClick() }
         }, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
     }
-}
-
-private enum class WaypointRowIcon {
-    GoTo,
-    Rename,
-    Delete,
 }

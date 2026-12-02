@@ -12,7 +12,7 @@ class CachedAreaDialogBuilder(
 ) {
     fun promptSaveArea(onSave: (String) -> Unit) {
         val input = EditText(context).apply {
-            hint = "Offline Area"
+            hint = "Snowdonia North"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
             setSingleLine(true)
             setPadding(dp(16), dp(12), dp(16), dp(12))
