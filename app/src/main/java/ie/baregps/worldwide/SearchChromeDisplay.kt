@@ -8,7 +8,7 @@ data class SearchChromeState(
 )
 
 object SearchChromeDisplay {
-    const val SEARCH_BUTTON_DP = 40
+    const val SEARCH_BUTTON_DP = 44
     const val GO_TO_BUTTON_DP = 44
     const val EXPANDED_WIDTH_DP = 244
     const val TOOL_HEIGHT_DP = 40

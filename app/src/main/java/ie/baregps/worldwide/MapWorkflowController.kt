@@ -27,6 +27,7 @@ class MapWorkflowController(
     private val handleMapClick: (LatLng) -> Boolean,
     private val showMapPointActions: (LatLng) -> Unit,
     private val handleMapCameraIdle: () -> Unit,
+    private val handleMapGestureStarted: () -> Unit,
     private val initialCameraTarget: () -> LatLng? = { null },
     private val initialCameraZoom: () -> Double = { 12.0 },
 ) {
@@ -110,6 +111,11 @@ class MapWorkflowController(
         }
         mapLibreMap.addOnCameraIdleListener {
             handleMapCameraIdle()
+        }
+        mapLibreMap.addOnCameraMoveStartedListener { reason ->
+            if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
+                handleMapGestureStarted()
+            }
         }
     }
 

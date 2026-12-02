@@ -95,6 +95,7 @@ class MainActivity : ComponentActivity() {
             handleMapClick = ::handleMapClick,
             showMapPointActions = ::showMapPointActions,
             handleMapCameraIdle = ::handleMapCameraIdle,
+            handleMapGestureStarted = { isFollowingUser = false },
             initialCameraTarget = {
                 worldwideMapManager.activeRegion?.openingView()?.let { LatLng(it.latitude, it.longitude) }
             },
@@ -366,7 +367,7 @@ class MainActivity : ComponentActivity() {
             blue = blue,
             borderRect = ::borderRect,
             roundedRect = ::roundedRect,
-            searchIcon = { rightRailController.iconBitmap(RailIcon.Search, dp(28), blue) },
+            searchIcon = { rightRailController.iconBitmap(RailIcon.Search, dp(29), blue) },
             goToCoordinatesIcon = { rightRailController.iconBitmap(RailIcon.Pin, dp(28), blue) },
             rowBuilder = searchSuggestionRowBuilder,
             search = searchSuggestionProvider::search,

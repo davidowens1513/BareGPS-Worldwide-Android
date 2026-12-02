@@ -10,7 +10,7 @@ class SearchChromeDisplayTest {
     fun collapsedStateHidesFieldSuggestionsAndKeyboard() {
         val state = SearchChromeDisplay.state(expanded = false, hasSuggestions = true)
 
-        assertEquals(40, state.containerWidthDp)
+        assertEquals(44, state.containerWidthDp)
         assertFalse(state.fieldVisible)
         assertFalse(state.suggestionsVisible)
         assertFalse(state.shouldShowKeyboard)

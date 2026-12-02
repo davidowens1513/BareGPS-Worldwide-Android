@@ -115,8 +115,8 @@ class SearchChromeController(
             setImageBitmap(searchIcon())
             contentDescription = "Search"
             background = AppDrawables.ovalButtonBackground(strokePx = dp(1))
-            elevation = dp(8).toFloat()
-            setPadding(dp(8))
+            elevation = dp(4).toFloat()
+            scaleType = ImageView.ScaleType.CENTER
             setOnClickListener {
                 if (isExpanded() && searchField.text.isNotBlank()) {
                     submitSearch()
@@ -125,7 +125,7 @@ class SearchChromeController(
                 }
             }
         }
-        root.addView(searchButton, FrameLayout.LayoutParams(dp(SearchChromeDisplay.SEARCH_BUTTON_DP), dp(SearchChromeDisplay.TOOL_HEIGHT_DP), Gravity.TOP or Gravity.END).apply {
+        root.addView(searchButton, FrameLayout.LayoutParams(dp(SearchChromeDisplay.SEARCH_BUTTON_DP), dp(SearchChromeDisplay.SEARCH_BUTTON_DP), Gravity.TOP or Gravity.END).apply {
             topMargin = dp(24)
             rightMargin = dp(16)
         })
