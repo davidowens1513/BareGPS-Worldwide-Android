@@ -16,4 +16,9 @@ class GridOpacityTest {
         assertEquals(130, GridOpacity.SemiTransparent.backgroundAlpha)
         assertEquals(255, GridOpacity.Opaque.backgroundAlpha)
     }
+
+    @Test
+    fun semiTransparentTitleWrapsAtHyphen() {
+        assertEquals("Semi-\ntransparent", GridOpacity.SemiTransparent.title)
+    }
 }

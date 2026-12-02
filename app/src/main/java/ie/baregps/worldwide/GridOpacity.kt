@@ -6,7 +6,7 @@ enum class GridOpacity(
     val backgroundAlpha: Int,
 ) {
     Transparent("transparent", "Transparent", 0),
-    SemiTransparent("semi-transparent", "Semi-transparent", 130),
+    SemiTransparent("semi-transparent", "Semi-\ntransparent", 130),
     Opaque("opaque", "Opaque", 255);
 
     companion object {
