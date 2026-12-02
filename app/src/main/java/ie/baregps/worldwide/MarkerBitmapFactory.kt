@@ -20,4 +20,7 @@ class MarkerBitmapFactory(
 
     fun savedWaypoint(markerColor: Int): Bitmap =
         MapBitmaps.savedWaypoint(markerDp(21), markerColor)
+
+    fun goToTarget(markerColor: Int): Bitmap =
+        MapBitmaps.goToTarget(dp(28), markerColor)
 }

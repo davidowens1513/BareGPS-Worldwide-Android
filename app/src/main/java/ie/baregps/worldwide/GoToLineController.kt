@@ -43,6 +43,7 @@ class GoToLineController(
         location: Location?,
         target: GoToTarget?,
         thresholdPx: Float,
+        endpointExclusionRadiusPx: Float,
     ): Boolean {
         val mapLibre = map ?: return false
         val currentLocation = location ?: return false
@@ -51,6 +52,8 @@ class GoToLineController(
         val tap = projection.toScreenLocation(coordinate)
         val start = projection.toScreenLocation(LatLng(currentLocation.latitude, currentLocation.longitude))
         val end = projection.toScreenLocation(currentTarget.coordinate)
+        val endpointDistance = kotlin.math.hypot(tap.x - end.x, tap.y - end.y)
+        if (endpointDistance <= endpointExclusionRadiusPx) return false
         return MapOverlayGeometry.distanceFromPointToSegment(tap, start, end) <= thresholdPx
     }
 }

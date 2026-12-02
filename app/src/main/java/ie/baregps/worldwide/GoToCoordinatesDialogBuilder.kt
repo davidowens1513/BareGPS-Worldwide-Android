@@ -4,13 +4,15 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.text.InputType
+import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.view.Gravity
-import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.Spinner
+import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.core.view.setPadding
+import androidx.core.widget.doAfterTextChanged
 import ie.baregps.worldwide.core.GridCoordinateFormatter
 import ie.baregps.worldwide.core.GridCoordinateSystem
 import ie.baregps.worldwide.core.ParsedGridCoordinateInput
@@ -21,36 +23,94 @@ class GoToCoordinatesDialogBuilder(
     private val blue: Int,
 ) {
     fun build(parent: LinearLayout, initialSystem: GridCoordinateSystem, onGoTo: (ParsedGridCoordinateInput) -> Unit) {
+        var selectedSystem = initialSystem
         val input = EditText(context).apply {
             hint = "Enter grid reference or coordinates"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+            imeOptions = EditorInfo.IME_ACTION_GO
             setSingleLine(true)
             textSize = 16f
-            setPadding(dp(10))
+            setPadding(dp(12), dp(10), dp(12), dp(10))
             background = AppDrawables.borderRect(Color.WHITE, Color.rgb(198, 198, 204), 1f, dp(8).toFloat())
         }
         val systems = GridCoordinateSystem.entries
-        val spinner = Spinner(context).apply {
-            adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, systems.map { it.title })
-            setSelection(systems.indexOf(initialSystem))
+        val formatButton = TextView(context).apply {
+            textSize = 16f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(blue)
+            gravity = Gravity.CENTER
             background = AppDrawables.roundedRect(Color.rgb(242, 242, 247), dp(10).toFloat())
-            setPadding(dp(10), 0, dp(10), 0)
+            setPadding(dp(12), dp(11), dp(12), dp(11))
+            isClickable = true
+            isFocusable = true
         }
         val error = TextView(context).apply {
             textSize = 13f
             setTextColor(Color.rgb(218, 55, 48))
-            gravity = Gravity.CENTER
+            gravity = Gravity.START
+            visibility = View.GONE
+            setPadding(0, dp(7), 0, 0)
         }
-        spinner.onItemSelectedListener = SimpleItemSelectedListener { }
-        parent.addView(input, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        fun clearError() {
+            error.text = ""
+            error.visibility = View.GONE
+        }
+        fun updateFormatButton() {
+            formatButton.text = "${selectedSystem.title}    ⌄"
+            formatButton.contentDescription = "Grid format, ${selectedSystem.title} selected"
+        }
+        fun showFormatMenu() {
+            PopupMenu(context, formatButton).apply {
+                systems.forEachIndexed { index, system ->
+                    menu.add(1, index, index, system.title).apply {
+                        isCheckable = true
+                        isChecked = system == selectedSystem
+                    }
+                }
+                menu.setGroupCheckable(1, true, true)
+                setOnMenuItemClickListener { item ->
+                    selectedSystem = systems[item.itemId]
+                    updateFormatButton()
+                    clearError()
+                    true
+                }
+                show()
+            }
+        }
+        val submit = {
+            val parsed = GridCoordinateFormatter.parse(input.text.toString(), selectedSystem)
+            if (parsed == null) {
+                error.text = "Enter a valid reference in ${selectedSystem.title} format."
+                error.visibility = View.VISIBLE
+                error.announceForAccessibility(error.text)
+            } else {
+                onGoTo(parsed)
+            }
+        }
+        updateFormatButton()
+        formatButton.setOnClickListener { showFormatMenu() }
+        input.doAfterTextChanged { clearError() }
+        input.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_GO) {
+                submit()
+                true
+            } else {
+                false
+            }
+        }
+
+        parent.addView(
+            input,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(46)),
+        )
         parent.addView(TextView(context).apply {
             text = "Grid format"
             textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.BLACK)
-            setPadding(0, dp(12), 0, dp(5))
+            typeface = Typeface.DEFAULT
+            setTextColor(Color.rgb(99, 99, 102))
+            setPadding(0, dp(12), 0, dp(6))
         })
-        parent.addView(spinner, LinearLayout.LayoutParams.MATCH_PARENT, dp(52))
+        parent.addView(formatButton, LinearLayout.LayoutParams.MATCH_PARENT, dp(46))
         parent.addView(error, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         parent.addView(TextView(context).apply {
             text = "Go To"
@@ -60,20 +120,9 @@ class GoToCoordinatesDialogBuilder(
             gravity = Gravity.CENTER
             background = AppDrawables.roundedRect(blue, dp(14).toFloat())
             setPadding(0, dp(14), 0, dp(14))
-            setOnClickListener {
-                val system = systems[spinner.selectedItemPosition]
-                val parsed = GridCoordinateFormatter.parse(input.text.toString(), system)
-                if (parsed == null) error.text = "Enter a valid ${system.title} reference." else onGoTo(parsed)
-            }
-        }, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-    }
-
-    private fun example(system: GridCoordinateSystem): String = when (system) {
-        GridCoordinateSystem.IrishGrid -> "V 80300 84400"
-        GridCoordinateSystem.BritishNationalGrid -> "TQ 30000 80000"
-        GridCoordinateSystem.Itm -> "ITM 715830 734697"
-        GridCoordinateSystem.LatitudeLongitude -> "48.85837, 2.29448"
-        GridCoordinateSystem.Utm -> "31U 448252 5411933"
-        GridCoordinateSystem.Mgrs -> "31U DQ 48252 11933"
+            setOnClickListener { submit() }
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(12)
+        })
     }
 }

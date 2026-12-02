@@ -145,8 +145,6 @@ class MainActivity : ComponentActivity() {
     private lateinit var focusCrosshairView: View
     private var latestPanelDialog: AlertDialog? = null
     private var collectionWaypointsDialog: AlertDialog? = null
-    private lateinit var goToPointPill: GoToPointPillViews
-    private var hiddenGoToPointPillKey: String? = null
     private var recenterWhenGpsFixArrives = false
     private var importsWaypointCollection = false
     private lateinit var attributionLabel: TextView
@@ -232,7 +230,7 @@ class MainActivity : ComponentActivity() {
         GoToLineController(
             polylineLayerController = polylineLayerController,
             markerLayerController = markerLayerController,
-            targetMarkerIcon = { color -> IconFactory.getInstance(this).fromBitmap(markerBitmapFactory.savedWaypoint(color)) },
+            targetMarkerIcon = { color -> IconFactory.getInstance(this).fromBitmap(markerBitmapFactory.goToTarget(color)) },
         )
     }
     private val cacheProgressOverlayController by lazy { CacheProgressOverlayController() }
@@ -438,15 +436,28 @@ class MainActivity : ComponentActivity() {
             onDelete = savedGpxFileWorkflowController::confirmDelete,
         )
     }
-    private val goToDialogBuilder by lazy { GoToDialogBuilder(this, ::dp, blue) }
+    private val goToCompassDialogBuilder: GoToCompassDialogBuilder by lazy { GoToCompassDialogBuilder(this, ::dp) }
+    private val goToHeadingController: GoToHeadingController by lazy {
+        GoToHeadingController(this) { goToCompassDialogController.update() }
+    }
+    private val goToCompassDialogController: GoToCompassDialogController by lazy {
+        GoToCompassDialogController(
+            panelDialogHost = panelDialogHost,
+            builder = goToCompassDialogBuilder,
+            headingController = goToHeadingController,
+            target = { goToSessionState.target },
+            latestLocation = { latestKnownLocation },
+            lineColor = { markerColor("goToLine") },
+            distanceFormatter = ::formattedDistance,
+            cancelGoTo = ::clearGoToTarget,
+            onShown = { latestPanelDialog = it },
+        )
+    }
     private val goToLineDialogController by lazy {
         GoToLineDialogController(
             panelDialogHost = panelDialogHost,
-            goToDialogBuilder = goToDialogBuilder,
             target = { goToSessionState.target },
-            latestLocation = { latestKnownLocation },
-            distanceText = ::formattedDistance,
-            bearingText = ::formattedBearing,
+            openCompass = goToCompassDialogController::show,
             clearTarget = ::clearGoToTarget,
             onShown = { latestPanelDialog = it },
         )
@@ -714,12 +725,15 @@ class MainActivity : ComponentActivity() {
             latestLocation = { latestKnownLocation },
             setLatestLocation = { location -> latestKnownLocation = location },
             goToColor = { markerColor("goToLine") },
-            lineTapThresholdPx = { dp(22f) },
+            lineTapThresholdPx = { dp(18f) },
+            endpointExclusionRadiusPx = { dp(28f) },
             updateLatestKnownLocation = ::updateLatestKnownLocation,
             updateCurrentLocationMarker = ::updateCurrentLocationMarker,
             appendBreadcrumbLocation = ::appendBreadcrumbLocation,
             updateCurrentGridRefOverlay = ::updateCurrentGridRefOverlay,
-            updateGoToPointPill = ::updateGoToPointPill,
+            showGoToCompass = goToCompassDialogController::show,
+            updateGoToCompass = goToCompassDialogController::update,
+            dismissGoToCompass = goToCompassDialogController::dismiss,
             showGoToLineDialog = ::showGoToLineDialog,
         )
     }
@@ -841,6 +855,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleMarkerClick(marker: Marker): Boolean {
+        if (markerLayerController.isGoToTargetMarker(marker)) {
+            showGoToLineDialog()
+            return true
+        }
         markerLayerController.waypointFor(marker)?.let {
             val collection = waypointCollectionStore.collectionForWaypoint(it.id)
             if (collection == null) savedWaypointWorkflowController.showActions(it) else showCollectionWaypointMarkerActions(collection, it)
@@ -919,7 +937,6 @@ class MainActivity : ComponentActivity() {
         val chromeHandles = mapPassiveChromeBuilder.addTo(root)
         focusCrosshairView = chromeHandles.focusCrosshairView
         cacheProgressOverlayController.bind(chromeHandles.cacheProgressOverlayLabel)
-        goToPointPill = chromeHandles.goToPointPill
         currentGridRefLabel = chromeHandles.currentGridRefLabel
         attributionLabel = chromeHandles.attributionLabel
         updateCurrentGridRefOverlay()
@@ -1586,7 +1603,7 @@ class MainActivity : ComponentActivity() {
                 latestPanelDialog?.dismiss()
                 val coordinate = LatLng(parsed.coordinate.latitude, parsed.coordinate.longitude)
                 startGoToTarget(
-                    GoToTarget("Selected Coordinates", parsed.displayString, coordinate, showsMapMarker = true),
+                    GoToTarget("Selected Coordinates", parsed.displayString, coordinate),
                 ) {
                     map?.animateCamera(CameraUpdateFactory.newLatLngZoom(coordinate, 14.0.coerceAtMost(maximumUsableZoom)))
                 }
@@ -1656,6 +1673,7 @@ class MainActivity : ComponentActivity() {
                 markerColorState.select(option.id, color, appPreferences)
                 mapOverlayRefreshController.refreshMarkerColors()
                 mapOverlayRefreshController.refreshTrackColors()
+                if (option.id == "goToLine") goToCompassDialogController.update()
             },
         )
     }
@@ -1796,36 +1814,6 @@ class MainActivity : ComponentActivity() {
         goToWorkflowController.updateOverlay()
     }
 
-    private fun updateGoToPointPill(target: GoToTarget?, location: Location?) {
-        if (!::goToPointPill.isInitialized) return
-        if (target?.showsMapMarker != true) {
-            goToPointPill.root.visibility = View.GONE
-            hiddenGoToPointPillKey = null
-            return
-        }
-        val pillKey = goToPointPillKey(target)
-        if (hiddenGoToPointPillKey == pillKey) {
-            goToPointPill.root.visibility = View.GONE
-            return
-        }
-        goToPointPill.label.text = GoToDisplay.pointPillText(
-            current = location?.let { ie.baregps.worldwide.core.GeoPoint(it.latitude, it.longitude) },
-            target = target,
-            distanceText = ::formattedDistance,
-            bearingText = ::formattedBearing,
-        )
-        goToPointPill.label.setTextColor(markerColor("goToLine"))
-        goToPointPill.closeButton.setOnClickListener {
-            hiddenGoToPointPillKey = pillKey
-            goToPointPill.root.visibility = View.GONE
-        }
-        goToPointPill.root.visibility = View.VISIBLE
-        goToPointPill.root.requestLayout()
-    }
-
-    private fun goToPointPillKey(target: GoToTarget): String =
-        listOf(target.title, target.subtitle, target.coordinate.latitude, target.coordinate.longitude).joinToString("|")
-
     private fun handleGoToLineTap(coordinate: LatLng): Boolean {
         return goToWorkflowController.handleLineTap(coordinate)
     }
@@ -1927,8 +1915,10 @@ class MainActivity : ComponentActivity() {
         if (::mapView.isInitialized) refreshOfflineRegionInventory()
         startSnailTrailUpdatesIfAllowed()
         if (goToSessionState.isActive) startGoToLocationUpdates()
+        goToCompassDialogController.resume()
     }
     override fun onPause() {
+        goToCompassDialogController.pause()
         stopGoToLocationUpdates()
         stopSnailTrailUpdates()
         stopGpsReadinessUpdates()

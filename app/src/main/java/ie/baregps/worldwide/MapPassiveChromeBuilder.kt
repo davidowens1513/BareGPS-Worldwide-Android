@@ -1,10 +1,7 @@
 package ie.baregps.worldwide
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.view.Gravity
@@ -19,15 +16,8 @@ import androidx.core.view.setPadding
 data class MapPassiveChromeHandles(
     val focusCrosshairView: View,
     val cacheProgressOverlayLabel: TextView,
-    val goToPointPill: GoToPointPillViews,
     val currentGridRefLabel: TextView,
     val attributionLabel: TextView,
-)
-
-data class GoToPointPillViews(
-    val root: LinearLayout,
-    val label: TextView,
-    val closeButton: ImageView,
 )
 
 class MapPassiveChromeBuilder(
@@ -49,14 +39,12 @@ class MapPassiveChromeBuilder(
         addZoomSlider(root)
         val focusCrosshairView = addFocusCrosshair(root)
         val cacheProgressOverlayLabel = addCacheProgressOverlay(root)
-        val goToPointPill = addGoToPointPill(root)
         val currentGridRefLabel = addCurrentGridRef(root)
         addScale(root)
         val attributionLabel = addAttribution(root)
         return MapPassiveChromeHandles(
             focusCrosshairView = focusCrosshairView,
             cacheProgressOverlayLabel = cacheProgressOverlayLabel,
-            goToPointPill = goToPointPill,
             currentGridRefLabel = currentGridRefLabel,
             attributionLabel = attributionLabel,
         )
@@ -130,64 +118,6 @@ class MapPassiveChromeBuilder(
             }
         )
         return label
-    }
-
-    private fun addGoToPointPill(root: FrameLayout): GoToPointPillViews {
-        val pill = overlayPillContainer().apply {
-            setPadding(dp(12), dp(7), dp(8), dp(7))
-        }
-        val label = overlayPillLabel(maxWidthDp = 244)
-        val closeButton = ImageView(context).apply {
-            setImageBitmap(closeBoxBitmap(blue))
-            scaleType = ImageView.ScaleType.CENTER
-            setPadding(dp(7), 0, 0, 0)
-        }
-        pill.addView(label, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        pill.addView(closeButton, LinearLayout.LayoutParams(dp(28), dp(24)))
-        val heightDp = context.resources.displayMetrics.heightPixels / context.resources.displayMetrics.density
-        root.addView(
-            pill,
-            FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-                topMargin = dp((heightDp * 0.25f).toInt().coerceAtLeast(132))
-            }
-        )
-        return GoToPointPillViews(root = pill, label = label, closeButton = closeButton)
-    }
-
-    private fun overlayPillContainer(): LinearLayout =
-        LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            background = borderRect(Color.argb(238, 255, 255, 255), Color.rgb(184, 184, 188), 1f, dp(16).toFloat())
-            visibility = View.GONE
-        }
-
-    private fun overlayPillLabel(maxWidthDp: Int): TextView =
-        TextView(context).apply {
-            textSize = 14f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.BLACK)
-            gravity = Gravity.CENTER
-            setSingleLine(true)
-            maxWidth = dp(maxWidthDp)
-        }
-
-    private fun closeBoxBitmap(color: Int): Bitmap {
-        val size = dp(18)
-        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            this.color = color
-            strokeWidth = dpFloat(1.8f)
-            style = Paint.Style.STROKE
-            strokeCap = Paint.Cap.ROUND
-            strokeJoin = Paint.Join.ROUND
-        }
-        val inset = dpFloat(2.2f)
-        canvas.drawRoundRect(inset, inset, size - inset, size - inset, dpFloat(3f), dpFloat(3f), paint)
-        canvas.drawLine(size * 0.36f, size * 0.36f, size * 0.64f, size * 0.64f, paint)
-        canvas.drawLine(size * 0.64f, size * 0.36f, size * 0.36f, size * 0.64f, paint)
-        return bitmap
     }
 
     private fun addCurrentGridRef(root: FrameLayout): TextView {

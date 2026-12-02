@@ -8,7 +8,6 @@ data class GoToTarget(
     val title: String,
     val subtitle: String,
     val coordinate: LatLng,
-    val showsMapMarker: Boolean = false,
 )
 
 data class BreadcrumbPoint(val coordinate: LatLng, val timestampMillis: Long)

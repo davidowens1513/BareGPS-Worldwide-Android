@@ -112,4 +112,17 @@ object MapBitmaps {
         return bitmap
     }
 
+    fun goToTarget(size: Int, color: Int): Bitmap {
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            this.color = color
+            style = Paint.Style.FILL
+        }
+        canvas.drawCircle(size / 2f, size / 2f, size * 0.43f, paint)
+        paint.color = Color.WHITE
+        canvas.drawCircle(size / 2f, size / 2f, size * 0.25f, paint)
+        return bitmap
+    }
+
 }

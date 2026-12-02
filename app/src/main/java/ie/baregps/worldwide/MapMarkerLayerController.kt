@@ -15,10 +15,13 @@ class MapMarkerLayerController {
     fun waypointFor(marker: Marker): SavedWaypoint? =
         savedWaypointMarkers.firstOrNull { it.second == marker }?.first
 
+    fun isGoToTargetMarker(marker: Marker): Boolean =
+        goToTargetMarker == marker
+
     fun hasImportedGpxMarkers(): Boolean = importedGpxMarkers.isNotEmpty()
 
     fun replaceGoToTargetMarker(map: MapLibreMap, target: GoToTarget?, icon: Icon) {
-        if (target?.showsMapMarker != true) {
+        if (target == null) {
             clearGoToTargetMarker(map)
             return
         }

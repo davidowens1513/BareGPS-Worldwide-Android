@@ -15,6 +15,5 @@ object GoToTargetFactory {
             title = "Selected Map Point",
             subtitle = MapPointDisplay.goToSubtitle(referenceText),
             coordinate = coordinate,
-            showsMapMarker = true,
         )
 }
