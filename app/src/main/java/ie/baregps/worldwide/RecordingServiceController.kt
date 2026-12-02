@@ -17,6 +17,10 @@ class RecordingServiceController(private val context: Context) {
         context.startService(stopIntent(context))
     }
 
+    fun interrupt(reason: String) {
+        context.startService(interruptIntent(context, reason))
+    }
+
     fun discard() {
         context.startService(discardIntent(context))
         RecordingForegroundService.discardActiveRecording(context)
@@ -52,6 +56,12 @@ class RecordingServiceController(private val context: Context) {
         fun discardIntent(context: Context): Intent =
             Intent(context, RecordingForegroundService::class.java).apply {
                 action = RecordingForegroundService.ACTION_DISCARD
+            }
+
+        fun interruptIntent(context: Context, reason: String): Intent =
+            Intent(context, RecordingForegroundService::class.java).apply {
+                action = RecordingForegroundService.ACTION_INTERRUPT
+                putExtra(RecordingForegroundService.EXTRA_INTERRUPTION_REASON, reason)
             }
     }
 }

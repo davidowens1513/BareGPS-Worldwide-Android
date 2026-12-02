@@ -1,5 +1,7 @@
 package ie.baregps.worldwide
 
+import org.maplibre.android.geometry.LatLngBounds
+
 class CachedOfflineAreaState(
     private val store: CachedOfflineAreaStore,
 ) {
@@ -45,6 +47,15 @@ class CachedOfflineAreaState(
 
     fun totalBytes(): Long =
         areas.sumOf { it.byteCount }
+
+    fun coversVisibleBounds(visibleBounds: LatLngBounds): Boolean =
+        areas.any { area ->
+            area.status == CachedAreaStatus.Ready &&
+                visibleBounds.latitudeSouth >= area.bounds.latitudeSouth &&
+                visibleBounds.longitudeWest >= area.bounds.longitudeWest &&
+                visibleBounds.latitudeNorth <= area.bounds.latitudeNorth &&
+                visibleBounds.longitudeEast <= area.bounds.longitudeEast
+        }
 
     private fun persist() {
         store.saveManualCachedAreas(areas)

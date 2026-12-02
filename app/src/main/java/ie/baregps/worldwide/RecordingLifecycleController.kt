@@ -43,10 +43,16 @@ class RecordingLifecycleController(
             recordingUiTicker.stop()
             return
         }
-        recordingSession.restoreActive()
-        if (permissionCoordinator.hasFineLocationPermission()) {
-            recordingServiceController.start(selectedQuality(), reset = false)
+        if (!permissionCoordinator.hasFineLocationPermission()) {
+            recordingServiceController.interrupt("Location permission was removed while GPX recording was active.")
+            syncActiveRecordingFromServiceFile()
+            recordingSession.clearInactive()
+            recordingUiTicker.stop()
+            updateRecordingUi()
+            return
         }
+        recordingSession.restoreActive()
+        recordingServiceController.start(selectedQuality(), reset = false)
         applyMapGestureLock()
         stopSnailTrailUpdates()
         recordingUiTicker.start()

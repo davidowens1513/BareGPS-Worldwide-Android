@@ -142,8 +142,11 @@ data class WaypointCollection(
     val waypoints: List<SavedWaypoint>,
 )
 
+enum class SearchSuggestionSource { Geoapify, AndroidGeocoder }
+
 data class SearchSuggestion(
     val title: String,
     val subtitle: String,
     val coordinate: LatLng,
+    val source: SearchSuggestionSource,
 )

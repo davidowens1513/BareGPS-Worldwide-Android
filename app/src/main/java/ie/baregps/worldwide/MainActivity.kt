@@ -370,7 +370,8 @@ class MainActivity : ComponentActivity() {
             goToCoordinatesIcon = { rightRailController.iconBitmap(RailIcon.Pin, dp(28), blue) },
             rowBuilder = searchSuggestionRowBuilder,
             search = searchSuggestionProvider::search,
-            onSubmit = ::focusSearchResult,
+            autocomplete = searchSuggestionProvider::autocomplete,
+            onSearchMessage = { message -> showAppDialog("Search", message, emptyList()) },
             onSelected = ::selectSearchSuggestion,
             onGoToCoordinates = ::showGoToCoordinatesDialog,
         )
@@ -500,6 +501,7 @@ class MainActivity : ComponentActivity() {
             refreshCachedAreaBorders = ::refreshCachedAreaBorders,
             updateCacheProgressOverlay = ::updateCacheProgressOverlay,
             showCacheProgress = ::showCacheProgress,
+            updateCacheRailButtonState = ::updateCacheRailButtonState,
         )
     }
     private val settingsControlBuilder by lazy { SettingsControlBuilder(this, ::dp, blue) }
@@ -758,6 +760,13 @@ class MainActivity : ComponentActivity() {
     }
     private val recordingPointReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == RecordingForegroundService.ACTION_RECORDING_INTERRUPTED) {
+                recordingPersistenceController.syncActiveRecordingFromServiceFile()
+                recordingSession.clearInactive()
+                updateRecordingUi()
+                showPendingRecoveryMessages()
+                return
+            }
             if (intent?.action != RecordingForegroundService.ACTION_POINT_RECORDED) return
             val accepted = intent.getBooleanExtra(RecordingForegroundService.EXTRA_LOCATION_ACCEPTED, false)
             val hadTrackPointsBeforeBroadcast = recordingSession.hasTrackPoints
@@ -903,6 +912,7 @@ class MainActivity : ComponentActivity() {
         updateZoomSliderFromMap()
         refreshCurrentLocationMarker()
         updateNorthUpButtonState()
+        updateCacheRailButtonState()
     }
 
     private fun resolveMapStyleUri(layerName: String, onResolved: (String) -> Unit) {
@@ -998,11 +1008,19 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updateRecordingRailButtonState() {
-        rightRailController.updateRecording(recordingSession.isRecording && recordingSession.hasTrackPoints)
+        rightRailController.updateRecording(
+            isRecording = recordingSession.isRecording,
+            hasTrackPoints = recordingSession.hasTrackPoints,
+        )
     }
 
     private fun updateCacheRailButtonState() {
-        rightRailController.updateCache(CacheDisplay.canCacheLayer(mapSettings.selectedLayerName))
+        val canCache = CacheDisplay.canCacheLayer(mapSettings.selectedLayerName)
+        val visibleBounds = map?.projection?.visibleRegion?.latLngBounds
+        rightRailController.updateCache(
+            canCacheCurrentLayer = canCache,
+            visibleAreaCovered = canCache && visibleBounds != null && cachedOfflineAreaState.coversVisibleBounds(visibleBounds),
+        )
     }
 
     private fun requestRecenterOnCurrentLocation() {
@@ -1050,6 +1068,20 @@ class MainActivity : ComponentActivity() {
     private fun restoreActiveRecordingState() {
         RecordingForegroundService.clearStaleActiveRecordingIfNeeded(this)
         recordingLifecycleController.restoreActiveState()
+    }
+
+    private fun showPendingRecoveryMessages() {
+        RecordingForegroundService.consumeInterruptionReason(this)?.let { reason ->
+            showAppDialog(
+                "Recording Recovered",
+                reason,
+                listOf("Your recorded points were preserved. Open GPX Recording to resume, save or discard them."),
+            )
+            return
+        }
+        appPreferences.consumeRecoveryNotices().takeIf { it.isNotEmpty() }?.let { messages ->
+            showAppDialog("Data Recovered", messages.joinToString("\n\n"), emptyList())
+        }
     }
 
     private fun hasEnabledLocationProvider(): Boolean {
@@ -1421,7 +1453,11 @@ class MainActivity : ComponentActivity() {
                 showWaypointCollections()
             }
         }.onFailure { error ->
-            showAppDialog("GPX Import Failed", error.localizedMessage ?: "Unable to import selected file.", emptyList())
+            showAppDialog(
+                "GPX Import Failed",
+                GpxImportFailureMessages.forThrowable(error, "Unable to import selected file."),
+                emptyList(),
+            )
         }
     }
 
@@ -1794,17 +1830,6 @@ class MainActivity : ComponentActivity() {
         scaleBarController.update(map, width, height)
     }
 
-    private fun focusSearchResult(rawQuery: String) {
-        searchSuggestionProvider.search(rawQuery, limit = 1) { suggestions, error ->
-            val suggestion = suggestions.firstOrNull()
-            when {
-                suggestion != null -> selectSearchSuggestion(suggestion)
-                error != null -> showAppDialog("Search", error, emptyList())
-                else -> showAppDialog("Search", "No places found", listOf("Try adding a country or nearby town."))
-            }
-        }
-    }
-
     @Suppress("MissingPermission")
     private fun updateLatestKnownLocation() {
         locationTrailWorkflowController.updateLatestKnownLocation()
@@ -1898,7 +1923,10 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         mapView.onStart()
         worldwideMapManager.startMonitoring()
-        val filter = IntentFilter(RecordingForegroundService.ACTION_POINT_RECORDED)
+        val filter = IntentFilter().apply {
+            addAction(RecordingForegroundService.ACTION_POINT_RECORDED)
+            addAction(RecordingForegroundService.ACTION_RECORDING_INTERRUPTED)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(recordingPointReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         } else {
@@ -1911,6 +1939,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         mapView.onResume()
         restoreActiveRecordingState()
+        showPendingRecoveryMessages()
         recenterRecordingOnResumeIfPossible()
         if (::mapView.isInitialized) refreshOfflineRegionInventory()
         startSnailTrailUpdatesIfAllowed()

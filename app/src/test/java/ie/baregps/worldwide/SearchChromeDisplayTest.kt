@@ -27,4 +27,12 @@ class SearchChromeDisplayTest {
         assertFalse(withoutSuggestions.suggestionsVisible)
         assertTrue(withSuggestions.suggestionsVisible)
     }
+
+    @Test
+    fun predictiveSearchStartsAtThreeTrimmedCharacters() {
+        assertFalse(SearchChromeDisplay.shouldPredict("ab"))
+        assertTrue(SearchChromeDisplay.shouldPredict(" abc "))
+        assertEquals(600L, SearchChromeDisplay.PREDICTIVE_DELAY_MS)
+        assertEquals(6, SearchChromeDisplay.MAX_VISIBLE_SUGGESTIONS)
+    }
 }

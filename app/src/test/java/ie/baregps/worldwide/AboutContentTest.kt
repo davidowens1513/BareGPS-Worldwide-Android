@@ -59,6 +59,7 @@ class AboutContentTest {
         val search = AboutContent.menuItems.single { it.icon == RailIcon.Search }
 
         assertTrue(search.detail.contains("worldwide places"))
+        assertTrue(search.detail.contains("three characters"))
         assertTrue(search.detail.contains("network connection"))
     }
 
@@ -68,5 +69,6 @@ class AboutContentTest {
 
         assertTrue(credits.contains("OpenStreetMap contributors"))
         assertTrue(credits.contains("MapLibre"))
+        assertTrue(credits.contains("Geoapify"))
     }
 }

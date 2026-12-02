@@ -33,7 +33,11 @@ class ImportedGpxWorkflowController(
                     show(imported.imported, imported.displayName, showSuccessDialog)
             }
         }.onFailure { error ->
-            showAppDialog("GPX Import Failed", error.localizedMessage ?: fallbackFailureMessage, emptyList())
+            showAppDialog(
+                "GPX Import Failed",
+                GpxImportFailureMessages.forThrowable(error, fallbackFailureMessage),
+                emptyList(),
+            )
         }
     }
 
@@ -43,8 +47,17 @@ class ImportedGpxWorkflowController(
             return
         }
         gpxDialogBuilder.promptImportedName(importedGpxMapController.currentName ?: GpxFileSupport.IMPORTED_GPX_FALLBACK_NAME) { proposedName ->
-            val file = gpxImportManager.saveImportedAs(imported, proposedName)
-            showAppDialog("Imported GPX Saved", file.name, listOf("Saved to GPX Recordings."))
+            runCatching { gpxImportManager.saveImportedAs(imported, proposedName) }
+                .onSuccess { file ->
+                    showAppDialog("Imported GPX Saved", file.name, listOf("Saved to GPX Recordings."))
+                }
+                .onFailure {
+                    showAppDialog(
+                        "Save GPX Failed",
+                        "The imported GPX could not be saved. Check available storage and try again.",
+                        emptyList(),
+                    )
+                }
         }
     }
 

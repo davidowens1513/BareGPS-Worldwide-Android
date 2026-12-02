@@ -54,15 +54,25 @@ class RasterTileCacheDownloadController(
                         name = name,
                         detailLevel = detailLevel,
                         bounds = bounds,
-                        status = if (result.failed) CachedAreaStatus.Failed else CachedAreaStatus.Ready,
+                        status = when {
+                            result.failed -> CachedAreaStatus.Failed
+                            result.partial -> CachedAreaStatus.Partial
+                            else -> CachedAreaStatus.Ready
+                        },
                         byteCount = result.bytes,
-                        statusMessage = if (result.failed) "Tile download failed for $layerName." else "$layerName • ${result.successes}/${result.total} tiles",
+                        statusMessage = result.failureMessage ?: "$layerName • ${result.successes}/${result.total} tiles",
                         region = null,
                     )
                 )
                 refreshCachedAreaBorders()
                 refreshCachingDialogIfOpen()
-                showCacheProgress(if (result.failed) "Offline Download Failed" else "Offline Area Saved")
+                showCacheProgress(
+                    when {
+                        result.failed -> "Offline Download Failed"
+                        result.partial -> "Offline Area Partly Saved"
+                        else -> "Offline Area Saved"
+                    },
+                )
                 applySelectedLayer()
             },
         )

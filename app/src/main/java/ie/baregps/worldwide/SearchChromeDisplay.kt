@@ -12,7 +12,13 @@ object SearchChromeDisplay {
     const val GO_TO_BUTTON_DP = 44
     const val EXPANDED_WIDTH_DP = 244
     const val TOOL_HEIGHT_DP = 40
-    const val SUGGESTION_ROW_HEIGHT_DP = 44
+    const val SUGGESTION_ROW_HEIGHT_DP = 50
+    const val MAX_VISIBLE_SUGGESTIONS = 6
+    const val PREDICTIVE_MINIMUM_CHARACTERS = 3
+    const val PREDICTIVE_DELAY_MS = 600L
+
+    fun shouldPredict(query: String): Boolean =
+        query.trim().length >= PREDICTIVE_MINIMUM_CHARACTERS
 
     fun state(expanded: Boolean, hasSuggestions: Boolean = false): SearchChromeState =
         if (expanded) {

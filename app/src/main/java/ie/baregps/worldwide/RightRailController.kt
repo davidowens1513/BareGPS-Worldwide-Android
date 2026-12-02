@@ -59,17 +59,36 @@ class RightRailController(
         button.setImageBitmap(iconBitmap(RailIcon.North, iconColor = presentation.iconColor, redDot = presentation.redDot))
     }
 
-    fun updateRecording(isRecording: Boolean) {
+    fun updateRecording(isRecording: Boolean, hasTrackPoints: Boolean) {
         val button = buttons[RailIcon.Play] ?: return
-        val presentation = RailStateDisplay.recordingPresentation(isRecording, blue)
-        button.setImageBitmap(iconBitmap(RailIcon.Play, iconColor = presentation.iconColor, redDot = presentation.redDot))
+        val presentation = RailStateDisplay.recordingPresentation(isRecording, hasTrackPoints, blue, Color.rgb(218, 55, 48))
+        button.setImageBitmap(iconBitmap(
+            RailIcon.Play,
+            iconColor = presentation.iconColor,
+            redDot = presentation.redDot,
+            dotColor = presentation.dotColor ?: Color.rgb(218, 55, 48),
+        ))
     }
 
-    fun updateCache(canCacheCurrentLayer: Boolean) {
+    fun updateCache(canCacheCurrentLayer: Boolean, visibleAreaCovered: Boolean) {
         val button = buttons[RailIcon.Drive] ?: return
-        val presentation = RailStateDisplay.cachePresentation(canCacheCurrentLayer, blue, Color.rgb(155, 155, 160))
-        button.setImageBitmap(iconBitmap(RailIcon.Drive, iconColor = presentation.iconColor, redDot = presentation.redDot))
+        val presentation = RailStateDisplay.cachePresentation(
+            canCacheCurrentLayer,
+            visibleAreaCovered,
+            blue,
+            Color.rgb(155, 155, 160),
+            Color.rgb(52, 199, 89),
+        )
+        button.setImageBitmap(iconBitmap(
+            RailIcon.Drive,
+            iconColor = presentation.iconColor,
+            redDot = presentation.redDot,
+            dotColor = presentation.dotColor ?: Color.rgb(218, 55, 48),
+        ))
         button.alpha = presentation.alpha
+        button.isEnabled = presentation.enabled
+        button.isClickable = presentation.enabled
+        button.isFocusable = presentation.enabled
     }
 
     private fun circleButton(icon: RailIcon, action: () -> Unit): ImageView =

@@ -1,7 +1,20 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+val bareGpsLocalProperties = Properties().apply {
+    val localPropertiesFile = rootProject.file("local.properties")
+    if (localPropertiesFile.isFile) localPropertiesFile.inputStream().use(::load)
+}
+val geoapifyApiKey = (
+    providers.gradleProperty("geoapifyApiKey").orNull
+        ?: providers.environmentVariable("GEOAPIFY_API_KEY").orNull
+        ?: bareGpsLocalProperties.getProperty("geoapify.apiKey")
+        ?: ""
+    ).replace("\\", "\\\\").replace("\"", "\\\"")
 
 android {
     namespace = "ie.baregps.worldwide"
@@ -18,6 +31,8 @@ android {
         versionCode = 135
         versionName = "2.0.1"
 
+        buildConfigField("String", "GEOAPIFY_API_KEY", "\"$geoapifyApiKey\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -33,6 +48,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
     testOptions {

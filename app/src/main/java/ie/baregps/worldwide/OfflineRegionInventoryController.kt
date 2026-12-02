@@ -10,6 +10,7 @@ class OfflineRegionInventoryController(
     private val refreshCachedAreaBorders: () -> Unit,
     private val updateCacheProgressOverlay: (CachedOfflineArea?) -> Unit,
     private val showCacheProgress: (String) -> Unit,
+    private val updateCacheRailButtonState: () -> Unit,
 ) {
     fun refresh() {
         loader.refresh(
@@ -19,6 +20,7 @@ class OfflineRegionInventoryController(
                 setActiveRegion(null)
                 refreshCachedAreaBorders()
                 updateCacheProgressOverlay(null)
+                updateCacheRailButtonState()
             },
             onLoaded = { inventory ->
                 cachedOfflineAreaState.replaceWith(inventory.areas)
@@ -30,9 +32,11 @@ class OfflineRegionInventoryController(
                 updateCacheProgressOverlay(
                     cachedOfflineAreaState.areas.firstOrNull { it.status == CachedAreaStatus.Downloading }
                 )
+                updateCacheRailButtonState()
             },
             onError = {
                 showCacheProgress("Offline inventory unavailable")
+                updateCacheRailButtonState()
             },
         )
     }

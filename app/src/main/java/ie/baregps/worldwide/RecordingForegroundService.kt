@@ -13,6 +13,8 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
@@ -22,6 +24,25 @@ import org.json.JSONObject
 import java.io.File
 
 class RecordingForegroundService : Service() {
+    private val healthHandler = Handler(Looper.getMainLooper())
+    private val healthCheck = object : Runnable {
+        override fun run() {
+            if (!recordingPreferences(this@RecordingForegroundService).getBoolean(PREF_IS_RECORDING_ACTIVE, false)) return
+            val permissionGranted = ContextCompat.checkSelfPermission(
+                this@RecordingForegroundService,
+                Manifest.permission.ACCESS_FINE_LOCATION,
+            ) == PackageManager.PERMISSION_GRANTED
+            val gpsEnabled = runCatching {
+                (getSystemService(Context.LOCATION_SERVICE) as LocationManager)
+                    .isProviderEnabled(LocationManager.GPS_PROVIDER)
+            }.getOrDefault(false)
+            when {
+                !permissionGranted -> interruptRecording("Location permission was removed while GPX recording was active.")
+                !gpsEnabled -> interruptRecording("GPS/location was switched off while GPX recording was active.")
+                else -> healthHandler.postDelayed(this, HEALTH_CHECK_INTERVAL_MILLIS)
+            }
+        }
+    }
     private var locationListener: LocationListener? = null
     private var recordingEngine: RecordingEngine? = null
     private var recordingStartedAtMillis = 0L
@@ -36,6 +57,10 @@ class RecordingForegroundService : Service() {
         when (command?.action) {
             ACTION_START -> startRecording(command)
             ACTION_STOP -> stopRecording(stopService = true)
+            ACTION_INTERRUPT -> interruptRecording(
+                command.getStringExtra(EXTRA_INTERRUPTION_REASON)
+                    ?: "Android interrupted GPX recording.",
+            )
             ACTION_DISCARD -> {
                 stopRecording(stopService = true)
                 activeRecordingFile(this).delete()
@@ -79,7 +104,7 @@ class RecordingForegroundService : Service() {
         setRecordingActive(this, true)
 
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            stopSelf()
+            interruptRecording("Location permission is required to continue GPX recording.")
             return
         }
 
@@ -89,7 +114,7 @@ class RecordingForegroundService : Service() {
         }.getOrDefault(false)
 
         if (!isGpsProviderEnabled) {
-            stopSelf()
+            interruptRecording("GPS/location is switched off, so GPX recording was stopped.")
             return
         }
 
@@ -105,10 +130,22 @@ class RecordingForegroundService : Service() {
                 0f,
                 listener,
             )
+        }.onSuccess {
+            healthHandler.removeCallbacks(healthCheck)
+            healthHandler.postDelayed(healthCheck, HEALTH_CHECK_INTERVAL_MILLIS)
+        }.onFailure {
+            interruptRecording("Android could not continue receiving GPS locations.")
         }
     }
 
+    private fun interruptRecording(reason: String) {
+        storeInterruptionReason(this, reason)
+        stopRecording(stopService = true)
+        sendBroadcast(Intent(ACTION_RECORDING_INTERRUPTED).setPackage(packageName))
+    }
+
     private fun stopRecording(stopService: Boolean) {
+        healthHandler.removeCallbacks(healthCheck)
         val listener = locationListener
         if (listener != null) {
             val locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
@@ -148,9 +185,14 @@ class RecordingForegroundService : Service() {
             recordingStartedAtMillis = recordingStartedAtMillis.takeIf { it > 0L } ?: System.currentTimeMillis(),
         ).also { recordingEngine = it }
         val decision = engine.evaluate(location)
-        appendDiagnostic(this, location, decision)
+        runCatching { appendDiagnostic(this, location, decision) }
         decision.acceptedLocation?.let { trackLocation ->
-            appendLocation(this, trackLocation, segmentIndex = engine.segments.lastIndex.coerceAtLeast(0))
+            runCatching {
+                appendLocation(this, trackLocation, segmentIndex = engine.segments.lastIndex.coerceAtLeast(0))
+            }.onFailure {
+                interruptRecording("Android could not save more GPX points. Check available storage before resuming.")
+                return
+            }
         }
         sendBroadcast(recordingLocationIntent(location, decision))
     }
@@ -205,6 +247,9 @@ class RecordingForegroundService : Service() {
         const val ACTION_STOP = "ie.baregps.worldwide.recording.STOP"
         const val ACTION_DISCARD = "ie.baregps.worldwide.recording.DISCARD"
         const val ACTION_POINT_RECORDED = "ie.baregps.worldwide.recording.POINT_RECORDED"
+        const val ACTION_RECORDING_INTERRUPTED = "ie.baregps.worldwide.recording.INTERRUPTED"
+        const val ACTION_INTERRUPT = "ie.baregps.worldwide.recording.INTERRUPT"
+        const val EXTRA_INTERRUPTION_REASON = "interruptionReason"
         const val EXTRA_RESET = "reset"
         const val EXTRA_MINIMUM_DISTANCE_METERS = "minimumDistanceMeters"
         const val EXTRA_MAXIMUM_SAMPLING_INTERVAL_MILLIS = "maximumSamplingIntervalMillis"
@@ -221,6 +266,7 @@ class RecordingForegroundService : Service() {
         private const val NOTIFICATION_ID = 1001
         private const val ACTIVE_RECORDING_FILE_NAME = "active-recording.jsonl"
         private const val RECORDING_DIAGNOSTICS_FILE_NAME = "active-recording-diagnostics.jsonl"
+        private const val CORRUPT_RECORDING_BACKUP_FILE_NAME = "active-recording-corrupt-backup.jsonl"
         private const val RECORDING_PREFS = "gpx_recording_service"
         private const val PREF_IS_RECORDING_ACTIVE = "isRecordingActive"
         private const val PREF_MINIMUM_DISTANCE_METERS = "minimumDistanceMeters"
@@ -228,6 +274,8 @@ class RecordingForegroundService : Service() {
         private const val PREF_MINIMUM_TIMED_SAMPLE_DISTANCE_METERS = "minimumTimedSampleDistanceMeters"
         private const val PREF_APP_LAST_UPDATE_TIME = "appLastUpdateTime"
         private const val PREF_RECORDING_STARTED_ELAPSED_REALTIME = "recordingStartedElapsedRealtime"
+        private const val PREF_INTERRUPTION_REASON = "interruptionReason"
+        private const val HEALTH_CHECK_INTERVAL_MILLIS = 15_000L
 
         fun activeRecordingFile(context: Context): File =
             File(context.filesDir, ACTIVE_RECORDING_FILE_NAME)
@@ -263,6 +311,7 @@ class RecordingForegroundService : Service() {
             activeRecordingFile(context).delete()
             recordingDiagnosticsFile(context).delete()
             setRecordingActive(context, false)
+            recordingPreferences(context).edit().remove(PREF_INTERRUPTION_REASON).apply()
             context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
         }
 
@@ -282,15 +331,33 @@ class RecordingForegroundService : Service() {
                 prefs.getBoolean(PREF_IS_RECORDING_ACTIVE, false) &&
                     recordingStartedElapsedRealtime > SystemClock.elapsedRealtime()
 
-            if (appWasReinstalledOrUpdated || deviceRebootedSinceRecordingStarted) {
-                activeRecordingFile(context).delete()
-                recordingDiagnosticsFile(context).delete()
+            if (prefs.getBoolean(PREF_IS_RECORDING_ACTIVE, false) &&
+                (appWasReinstalledOrUpdated || deviceRebootedSinceRecordingStarted)
+            ) {
+                val reason = when {
+                    deviceRebootedSinceRecordingStarted -> "The phone restarted while GPX recording was active."
+                    else -> "BareGPS was updated while GPX recording was active."
+                }
                 prefs.edit()
                     .putBoolean(PREF_IS_RECORDING_ACTIVE, false)
                     .putLong(PREF_APP_LAST_UPDATE_TIME, currentAppLastUpdateTime)
+                    .putString(PREF_INTERRUPTION_REASON, reason)
                     .remove(PREF_RECORDING_STARTED_ELAPSED_REALTIME)
                     .apply()
+            } else if (appWasReinstalledOrUpdated) {
+                prefs.edit().putLong(PREF_APP_LAST_UPDATE_TIME, currentAppLastUpdateTime).apply()
             }
+        }
+
+        fun storeInterruptionReason(context: Context, reason: String) {
+            recordingPreferences(context).edit().putString(PREF_INTERRUPTION_REASON, reason).apply()
+        }
+
+        fun consumeInterruptionReason(context: Context): String? {
+            val prefs = recordingPreferences(context)
+            val reason = prefs.getString(PREF_INTERRUPTION_REASON, null)
+            if (reason != null) prefs.edit().remove(PREF_INTERRUPTION_REASON).apply()
+            return reason
         }
 
         fun readRecordedSegments(context: Context): List<List<Location>> {
@@ -298,7 +365,12 @@ class RecordingForegroundService : Service() {
             if (!file.exists()) return emptyList()
             val segments = sortedMapOf<Int, MutableList<Location>>()
             var legacySegment = 0
-            file.readLines().forEach { line ->
+            val sourceLines = runCatching { file.readLines() }.getOrElse {
+                storeInterruptionReason(context, "The active GPX recording could not be read. The original file was retained in app storage.")
+                return emptyList()
+            }
+            val validLines = mutableListOf<String>()
+            sourceLines.forEach { line ->
                 runCatching {
                     val json = JSONObject(line)
                     val segmentIndex = if (json.has("segment")) json.optInt("segment", 0) else legacySegment
@@ -322,7 +394,22 @@ class RecordingForegroundService : Service() {
                     }
                     segments.getOrPut(segmentIndex) { mutableListOf() } += location
                     if (!json.has("segment")) legacySegment = segmentIndex
+                    validLines += line
                 }
+            }
+            if (validLines.size != sourceLines.size) {
+                runCatching {
+                    file.copyTo(File(context.filesDir, CORRUPT_RECORDING_BACKUP_FILE_NAME), overwrite = true)
+                    file.writeText(validLines.joinToString(separator = "\n", postfix = if (validLines.isEmpty()) "" else "\n"))
+                }
+                storeInterruptionReason(
+                    context,
+                    if (validLines.isEmpty()) {
+                        "The active GPX recording was damaged and no readable points could be recovered. The original file was retained in app storage."
+                    } else {
+                        "Damaged entries were removed from the active GPX recording. The readable points were preserved."
+                    },
+                )
             }
             return segments.values.map { it.toList() }
         }

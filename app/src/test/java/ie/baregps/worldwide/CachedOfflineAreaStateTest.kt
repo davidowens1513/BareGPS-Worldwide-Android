@@ -58,6 +58,23 @@ class CachedOfflineAreaStateTest {
         assertEquals(25L, state.totalBytes())
     }
 
+    @Test
+    fun coverageRequiresVisibleBoundsInsideReadyArea() {
+        val readyState = CachedOfflineAreaState(FakeCachedOfflineAreaStore(listOf(area("ready", "Ready"))))
+        readyState.loadManual()
+        val inside = LatLngBounds.from(53.8, -6.2, 53.2, -6.8)
+        val outside = LatLngBounds.from(55.0, -6.2, 53.2, -6.8)
+
+        assertTrue(readyState.coversVisibleBounds(inside))
+        assertTrue(!readyState.coversVisibleBounds(outside))
+
+        val partialState = CachedOfflineAreaState(
+            FakeCachedOfflineAreaStore(listOf(area("partial", "Partial", status = CachedAreaStatus.Partial))),
+        )
+        partialState.loadManual()
+        assertTrue(!partialState.coversVisibleBounds(inside))
+    }
+
     private fun area(
         id: String,
         name: String,

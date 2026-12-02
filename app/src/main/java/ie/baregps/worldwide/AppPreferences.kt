@@ -8,7 +8,7 @@ import org.maplibre.android.geometry.LatLngBounds
 
 class AppPreferences(private val preferences: SharedPreferences) {
     fun loadCoordinateSystem(): GridCoordinateSystem? =
-        if (preferences.contains(KEY_COORDINATE_SYSTEM)) GridCoordinateSystem.fromRaw(preferences.getString(KEY_COORDINATE_SYSTEM, null)) else null
+        if (preferences.contains(KEY_COORDINATE_SYSTEM)) GridCoordinateSystem.fromRaw(safeOptionalString(KEY_COORDINATE_SYSTEM)) else null
 
     fun saveCoordinateSystem(system: GridCoordinateSystem?) {
         preferences.edit().apply {
@@ -17,31 +17,37 @@ class AppPreferences(private val preferences: SharedPreferences) {
     }
 
     fun loadGridOpacity(): GridOpacity =
-        GridOpacity.fromRaw(preferences.getString(KEY_GRID_OPACITY, null))
+        GridOpacity.fromRaw(safeOptionalString(KEY_GRID_OPACITY))
 
     fun saveGridOpacity(opacity: GridOpacity) {
         preferences.edit().putString(KEY_GRID_OPACITY, opacity.raw).apply()
     }
 
     fun loadSavedWaypoints(): List<SavedWaypoint> {
-        val raw = preferences.getString(KEY_SAVED_WAYPOINTS, "[]").orEmpty()
-        return runCatching {
+        val raw = safeString(KEY_SAVED_WAYPOINTS, "[]")
+        val decoded = runCatching {
             val array = JSONArray(raw)
             buildList {
                 for (index in 0 until array.length()) {
                     val item = array.getJSONObject(index)
-                    add(
-                        SavedWaypoint(
-                            id = item.optString("id").ifBlank { java.util.UUID.randomUUID().toString() },
-                            name = item.optString("name").ifBlank { "Waypoint" },
-                            latitude = item.getDouble("latitude"),
-                            longitude = item.getDouble("longitude"),
-                            createdAt = item.optLong("createdAt", 0L),
-                        )
-                    )
+                    val latitude = item.getDouble("latitude")
+                    val longitude = item.getDouble("longitude")
+                    require(latitude.isFinite() && latitude in -90.0..90.0)
+                    require(longitude.isFinite() && longitude in -180.0..180.0)
+                    add(SavedWaypoint(
+                        id = item.optString("id").ifBlank { java.util.UUID.randomUUID().toString() },
+                        name = item.optString("name").ifBlank { "Waypoint" },
+                        latitude = latitude,
+                        longitude = longitude,
+                        createdAt = item.optLong("createdAt", 0L),
+                    ))
                 }
             }
-        }.getOrDefault(emptyList())
+        }
+        return decoded.getOrElse {
+            repairJsonData(KEY_SAVED_WAYPOINTS, raw, "[]", "Saved waypoint data was damaged and could not be loaded. A backup was retained in app storage.")
+            emptyList()
+        }
     }
 
     fun saveSavedWaypoints(waypoints: List<SavedWaypoint>) {
@@ -60,8 +66,8 @@ class AppPreferences(private val preferences: SharedPreferences) {
     }
 
     fun loadWaypointCollections(): List<WaypointCollection> {
-        val raw = preferences.getString(KEY_WAYPOINT_COLLECTIONS, "[]").orEmpty()
-        return runCatching {
+        val raw = safeString(KEY_WAYPOINT_COLLECTIONS, "[]")
+        val decoded = runCatching {
             val array = JSONArray(raw)
             buildList {
                 for (index in 0 until array.length()) {
@@ -73,9 +79,13 @@ class AppPreferences(private val preferences: SharedPreferences) {
                         waypoints = buildList {
                             for (pointIndex in 0 until points.length()) {
                                 val point = points.getJSONObject(pointIndex)
+                                val latitude = point.getDouble("latitude")
+                                val longitude = point.getDouble("longitude")
+                                require(latitude.isFinite() && latitude in -90.0..90.0)
+                                require(longitude.isFinite() && longitude in -180.0..180.0)
                                 add(SavedWaypoint(
                                     id = point.getString("id"), name = point.getString("name"),
-                                    latitude = point.getDouble("latitude"), longitude = point.getDouble("longitude"),
+                                    latitude = latitude, longitude = longitude,
                                     createdAt = point.optLong("createdAt", 0L),
                                 ))
                             }
@@ -83,7 +93,11 @@ class AppPreferences(private val preferences: SharedPreferences) {
                     ))
                 }
             }
-        }.getOrDefault(emptyList())
+        }
+        return decoded.getOrElse {
+            repairJsonData(KEY_WAYPOINT_COLLECTIONS, raw, "[]", "Imported waypoint collection data was damaged and could not be loaded. A backup was retained in app storage.")
+            emptyList()
+        }
     }
 
     fun saveWaypointCollections(collections: List<WaypointCollection>) {
@@ -98,18 +112,18 @@ class AppPreferences(private val preferences: SharedPreferences) {
         preferences.edit().putString(KEY_WAYPOINT_COLLECTIONS, array.toString()).apply()
     }
 
-    fun loadSelectedWaypointCollectionId(): String? = preferences.getString(KEY_SELECTED_WAYPOINT_COLLECTION, null)
+    fun loadSelectedWaypointCollectionId(): String? = safeOptionalString(KEY_SELECTED_WAYPOINT_COLLECTION)
     fun saveSelectedWaypointCollectionId(id: String?) { preferences.edit().putString(KEY_SELECTED_WAYPOINT_COLLECTION, id).apply() }
-    fun loadShowsAllWaypointCollections(): Boolean = preferences.getBoolean(KEY_SHOW_ALL_WAYPOINT_COLLECTIONS, true)
+    fun loadShowsAllWaypointCollections(): Boolean = safeBoolean(KEY_SHOW_ALL_WAYPOINT_COLLECTIONS, true)
     fun saveShowsAllWaypointCollections(value: Boolean) { preferences.edit().putBoolean(KEY_SHOW_ALL_WAYPOINT_COLLECTIONS, value).apply() }
 
-    fun loadShowsSnailTrail(): Boolean = preferences.getBoolean(KEY_SHOWS_SNAIL_TRAIL, true)
+    fun loadShowsSnailTrail(): Boolean = safeBoolean(KEY_SHOWS_SNAIL_TRAIL, true)
 
     fun saveShowsSnailTrail(value: Boolean) {
         preferences.edit().putBoolean(KEY_SHOWS_SNAIL_TRAIL, value).apply()
     }
 
-    fun loadShowsIrishGrid(): Boolean = preferences.getBoolean(KEY_SHOWS_IRISH_GRID, true)
+    fun loadShowsIrishGrid(): Boolean = safeBoolean(KEY_SHOWS_IRISH_GRID, true)
 
     fun saveShowsIrishGrid(value: Boolean) {
         preferences.edit().putBoolean(KEY_SHOWS_IRISH_GRID, value).apply()
@@ -117,7 +131,7 @@ class AppPreferences(private val preferences: SharedPreferences) {
 
     fun loadVisibleOpenBareMapDetails(): Set<OpenBareMapDetail> {
         val defaults = OpenBareMapDetail.defaultVisible.map(OpenBareMapDetail::rawValue).toSet()
-        return preferences.getStringSet(KEY_VISIBLE_OPENBAREMAP_DETAILS, defaults).orEmpty()
+        return safeStringSet(KEY_VISIBLE_OPENBAREMAP_DETAILS, defaults)
             .mapNotNull(OpenBareMapDetail::fromRaw)
             .toSet()
     }
@@ -127,7 +141,7 @@ class AppPreferences(private val preferences: SharedPreferences) {
     }
 
     fun loadMarkerColor(optionID: String, defaultColor: Int): Int {
-        val raw = preferences.getString("$KEY_MARKER_COLOR_PREFIX$optionID", null)
+        val raw = safeOptionalString("$KEY_MARKER_COLOR_PREFIX$optionID")
         return raw?.toLongOrNull(16)?.toInt() ?: defaultColor
     }
 
@@ -137,8 +151,8 @@ class AppPreferences(private val preferences: SharedPreferences) {
 
     fun loadSelectedLayerName(): String {
         val valid = setOf("OpenTopo", "OpenBareMap", "OpenStreetMap", "Satellite")
-        return preferences.getString(KEY_SELECTED_LAYER_NAME, "OpenBareMap")
-            ?.takeIf { it in valid }
+        return safeString(KEY_SELECTED_LAYER_NAME, "OpenBareMap")
+            .takeIf { it in valid }
             ?: "OpenBareMap"
     }
 
@@ -147,7 +161,7 @@ class AppPreferences(private val preferences: SharedPreferences) {
     }
 
     fun loadMapOrientationMode(): MapOrientationMode =
-        MapOrientationMode.fromRaw(preferences.getString(KEY_MAP_ORIENTATION_MODE, MapOrientationMode.NorthUp.raw))
+        MapOrientationMode.fromRaw(safeString(KEY_MAP_ORIENTATION_MODE, MapOrientationMode.NorthUp.raw))
 
     fun saveMapOrientationMode(value: MapOrientationMode) {
         preferences.edit().putString(KEY_MAP_ORIENTATION_MODE, value.raw).apply()
@@ -166,46 +180,49 @@ class AppPreferences(private val preferences: SharedPreferences) {
     }
 
     fun loadSelectedCacheDetailLevel(): CacheDetailLevel =
-        CacheDetailLevel.fromRaw(preferences.getString(KEY_SELECTED_CACHE_DETAIL_LEVEL, CacheDetailLevel.Standard.raw))
+        CacheDetailLevel.fromRaw(safeString(KEY_SELECTED_CACHE_DETAIL_LEVEL, CacheDetailLevel.Standard.raw))
 
     fun saveSelectedCacheDetailLevel(value: CacheDetailLevel) {
         preferences.edit().putString(KEY_SELECTED_CACHE_DETAIL_LEVEL, value.raw).apply()
     }
 
     fun loadSelectedTrackRecordingQuality(): TrackRecordingQuality =
-        TrackRecordingQuality.fromRaw(preferences.getString(KEY_SELECTED_TRACK_RECORDING_QUALITY, TrackRecordingQuality.Standard.raw))
+        TrackRecordingQuality.fromRaw(safeString(KEY_SELECTED_TRACK_RECORDING_QUALITY, TrackRecordingQuality.Standard.raw))
 
     fun saveSelectedTrackRecordingQuality(value: TrackRecordingQuality) {
         preferences.edit().putString(KEY_SELECTED_TRACK_RECORDING_QUALITY, value.raw).apply()
     }
 
     fun loadCacheNameOverrides(): Map<String, String> =
-        decodeStringMap(preferences.getString(KEY_CACHED_OFFLINE_AREA_NAMES, "{}").orEmpty())
+        decodeStringMap(KEY_CACHED_OFFLINE_AREA_NAMES, safeString(KEY_CACHED_OFFLINE_AREA_NAMES, "{}"))
 
     fun saveCacheNameOverrides(overrides: Map<String, String>) {
         preferences.edit().putString(KEY_CACHED_OFFLINE_AREA_NAMES, encodeStringMap(overrides)).apply()
     }
 
     fun loadCacheFailures(): Map<String, String> =
-        decodeStringMap(preferences.getString(KEY_CACHED_OFFLINE_AREA_FAILURES, "{}").orEmpty())
+        decodeStringMap(KEY_CACHED_OFFLINE_AREA_FAILURES, safeString(KEY_CACHED_OFFLINE_AREA_FAILURES, "{}"))
 
     fun saveCacheFailures(failures: Map<String, String>) {
         preferences.edit().putString(KEY_CACHED_OFFLINE_AREA_FAILURES, encodeStringMap(failures)).apply()
     }
 
     fun loadCompletedCacheIds(): Set<String> =
-        preferences.getStringSet(KEY_CACHED_OFFLINE_AREA_COMPLETED_IDS, emptySet()).orEmpty().toSet()
+        safeStringSet(KEY_CACHED_OFFLINE_AREA_COMPLETED_IDS, emptySet())
 
     fun saveCompletedCacheIds(ids: Set<String>) {
         preferences.edit().putStringSet(KEY_CACHED_OFFLINE_AREA_COMPLETED_IDS, ids).apply()
     }
 
     fun loadCacheByteCounts(): Map<String, Long> {
-        val raw = preferences.getString(KEY_CACHED_OFFLINE_AREA_BYTE_COUNTS, "{}").orEmpty()
+        val raw = safeString(KEY_CACHED_OFFLINE_AREA_BYTE_COUNTS, "{}")
         return runCatching {
             val json = JSONObject(raw)
             json.keys().asSequence().associateWith { key -> json.optLong(key, 0L) }
-        }.getOrDefault(emptyMap())
+        }.getOrElse {
+            repairJsonData(KEY_CACHED_OFFLINE_AREA_BYTE_COUNTS, raw, "{}", CACHE_RECOVERY_NOTICE)
+            emptyMap()
+        }
     }
 
     fun saveCacheByteCounts(byteCounts: Map<String, Long>) {
@@ -273,7 +290,7 @@ class AppPreferences(private val preferences: SharedPreferences) {
     }
 
     fun loadManualCachedAreas(): List<CachedOfflineArea> {
-        val raw = preferences.getString(KEY_MANUAL_CACHED_OFFLINE_AREAS, "[]").orEmpty()
+        val raw = safeString(KEY_MANUAL_CACHED_OFFLINE_AREAS, "[]")
         return runCatching {
             val json = JSONArray(raw)
             (0 until json.length()).mapNotNull { index ->
@@ -295,14 +312,70 @@ class AppPreferences(private val preferences: SharedPreferences) {
                     region = null,
                 )
             }
-        }.getOrDefault(emptyList())
+        }.getOrElse {
+            repairJsonData(KEY_MANUAL_CACHED_OFFLINE_AREAS, raw, "[]", CACHE_RECOVERY_NOTICE)
+            emptyList()
+        }
     }
 
-    private fun decodeStringMap(raw: String): Map<String, String> {
+    fun consumeRecoveryNotices(): List<String> {
+        val notices = runCatching { preferences.getStringSet(KEY_RECOVERY_NOTICES, emptySet()).orEmpty().toList() }
+            .getOrDefault(emptyList())
+        preferences.edit().remove(KEY_RECOVERY_NOTICES).apply()
+        return notices
+    }
+
+    private fun safeString(key: String, default: String): String =
+        runCatching { preferences.getString(key, default).orEmpty() }.getOrElse {
+            preferences.edit().remove(key).apply()
+            addRecoveryNotice("A damaged setting was reset safely.")
+            default
+        }
+
+    private fun safeOptionalString(key: String): String? =
+        runCatching { preferences.getString(key, null) }.getOrElse {
+            preferences.edit().remove(key).apply()
+            addRecoveryNotice("A damaged setting was reset safely.")
+            null
+        }
+
+    private fun safeBoolean(key: String, default: Boolean): Boolean =
+        runCatching { preferences.getBoolean(key, default) }.getOrElse {
+            preferences.edit().remove(key).apply()
+            addRecoveryNotice("A damaged setting was reset safely.")
+            default
+        }
+
+    private fun safeStringSet(key: String, default: Set<String>): Set<String> =
+        runCatching { preferences.getStringSet(key, default).orEmpty().toSet() }.getOrElse {
+            preferences.edit().remove(key).apply()
+            addRecoveryNotice("A damaged setting was reset safely.")
+            default
+        }
+
+    private fun repairJsonData(key: String, raw: String, repairedRaw: String, notice: String) {
+        preferences.edit()
+            .putString("$key.corruptBackup", raw)
+            .putString(key, repairedRaw)
+            .apply()
+        addRecoveryNotice(notice)
+    }
+
+    private fun addRecoveryNotice(message: String) {
+        val notices = runCatching { preferences.getStringSet(KEY_RECOVERY_NOTICES, emptySet()).orEmpty().toMutableSet() }
+            .getOrDefault(mutableSetOf())
+        notices += message
+        preferences.edit().putStringSet(KEY_RECOVERY_NOTICES, notices).apply()
+    }
+
+    private fun decodeStringMap(key: String, raw: String): Map<String, String> {
         return runCatching {
             val json = JSONObject(raw)
             json.keys().asSequence().associateWith { key -> json.optString(key) }
-        }.getOrDefault(emptyMap())
+        }.getOrElse {
+            repairJsonData(key, raw, "{}", CACHE_RECOVERY_NOTICE)
+            emptyMap()
+        }
     }
 
     private fun encodeStringMap(values: Map<String, String>): String {
@@ -333,5 +406,7 @@ class AppPreferences(private val preferences: SharedPreferences) {
         private const val KEY_CACHED_OFFLINE_AREA_COMPLETED_IDS = "cachedOfflineAreaCompletedIDs"
         private const val KEY_CACHED_OFFLINE_AREA_BYTE_COUNTS = "cachedOfflineAreaByteCounts"
         private const val KEY_MANUAL_CACHED_OFFLINE_AREAS = "manualCachedOfflineAreas"
+        private const val KEY_RECOVERY_NOTICES = "dataRecoveryNotices"
+        private const val CACHE_RECOVERY_NOTICE = "Damaged offline-cache data was reset. Installed map packages and healthy cached areas were left untouched."
     }
 }

@@ -121,7 +121,10 @@ class WorldwideMapManager(context: Context) {
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalFilesDir(appContext, Environment.DIRECTORY_DOWNLOADS, file.name)
         if (wiFiOnly) request.setAllowedNetworkTypes(DownloadManager.Request.NETWORK_WIFI)
-        val id = downloads.enqueue(request)
+        val id = runCatching { downloads.enqueue(request) }.getOrElse {
+            update(WorldwideMapTransferState.Failed(region.id, "Android could not start the map download. Check storage and network access, then try again."))
+            return
+        }
         preferences.edit()
             .putLong(KEY_DOWNLOAD_ID, id)
             .putString(KEY_DOWNLOAD_REGION, region.id)
@@ -190,7 +193,8 @@ class WorldwideMapManager(context: Context) {
     private fun query(downloadId: Long) {
         val regionId = preferences.getString(KEY_DOWNLOAD_REGION, null) ?: return clearTransfer()
         val region = region(regionId) ?: return fail(regionId, "The downloaded map is no longer in the catalogue.")
-        downloads.query(DownloadManager.Query().setFilterById(downloadId))?.use { cursor ->
+        try {
+            downloads.query(DownloadManager.Query().setFilterById(downloadId))?.use { cursor ->
             if (!cursor.moveToFirst()) return fail(regionId, "Android could not find the map download.")
             val status = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
             val downloaded = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
@@ -202,9 +206,12 @@ class WorldwideMapManager(context: Context) {
                 DownloadManager.STATUS_SUCCESSFUL -> install(region)
                 DownloadManager.STATUS_FAILED -> {
                     val reason = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
-                    fail(regionId, "Map download failed (Android reason $reason).")
+                    fail(regionId, downloadFailureMessage(reason))
                 }
             }
+            }
+        } catch (_: Exception) {
+            fail(regionId, "Android could not read the map download state. Tap Download to try again.")
         }
     }
 
@@ -231,8 +238,10 @@ class WorldwideMapManager(context: Context) {
                 clearTransfer()
                 handler.post { update(WorldwideMapTransferState.Complete(region.id, "${region.title} installed")) }
             } catch (failure: Exception) {
+                downloadFile.delete()
                 clearTransfer()
-                handler.post { update(WorldwideMapTransferState.Failed(region.id, failure.message ?: "Map installation failed")) }
+                val message = installFailureMessage(failure)
+                handler.post { update(WorldwideMapTransferState.Failed(region.id, message)) }
             } finally {
                 installing.set(false)
                 if (monitoring) handler.post { poll() }
@@ -246,7 +255,15 @@ class WorldwideMapManager(context: Context) {
     }
 
     private fun loadSavedCatalog(): List<WorldwideMapRegion> {
-        val saved = runCatching { WorldwideMapCatalog.decode(catalogFile.readText()) }.getOrNull().orEmpty()
+        val savedResult = runCatching { WorldwideMapCatalog.decode(catalogFile.readText()) }
+        val saved = savedResult.getOrNull().orEmpty()
+        if (catalogFile.isFile && (savedResult.isFailure || saved.isEmpty())) {
+            runCatching {
+                val backup = File(catalogFile.parentFile, "${catalogFile.name}.corrupt-${System.currentTimeMillis()}")
+                catalogFile.copyTo(backup)
+                catalogFile.delete()
+            }
+        }
         if (saved.isEmpty()) return bundledRegions
         val merged = bundledRegions.associateBy(WorldwideMapRegion::id).toMutableMap()
         saved.forEach { region ->
@@ -301,8 +318,34 @@ class WorldwideMapManager(context: Context) {
     private fun region(id: String): WorldwideMapRegion? = regions.firstOrNull { it.id == id }
 
     private fun fail(regionId: String?, message: String) {
+        File(preferences.getString(KEY_DOWNLOAD_PATH, "").orEmpty()).takeIf(File::isFile)?.delete()
         clearTransfer()
         update(WorldwideMapTransferState.Failed(regionId, message))
+    }
+
+    private fun downloadFailureMessage(reason: Int): String = when (reason) {
+        DownloadManager.ERROR_INSUFFICIENT_SPACE,
+        DownloadManager.ERROR_DEVICE_NOT_FOUND ->
+            "There is not enough available storage for this map. Free some space, then try again."
+        DownloadManager.ERROR_HTTP_DATA_ERROR,
+        DownloadManager.ERROR_TOO_MANY_REDIRECTS,
+        DownloadManager.ERROR_UNHANDLED_HTTP_CODE ->
+            "The map server did not complete the download. Check your connection and try again."
+        DownloadManager.ERROR_FILE_ALREADY_EXISTS,
+        DownloadManager.ERROR_FILE_ERROR ->
+            "Android could not save the map download. Check available storage, then try again."
+        else -> "Map download failed. Check your connection and available storage, then try again."
+    }
+
+    private fun installFailureMessage(failure: Exception): String {
+        val detail = failure.message.orEmpty().lowercase()
+        return when {
+            "checksum" in detail || "size does not match" in detail || "incomplete" in detail || "bundle" in detail ->
+                "The downloaded map was damaged or incomplete. It was removed; tap Download to try again."
+            "storage" in detail || "space" in detail || "create" in detail ->
+                "The map could not be installed because storage is unavailable or full. Free some space, then try again."
+            else -> "The map could not be installed. The temporary download was removed; tap Download to try again."
+        }
     }
 
     private fun clearTransfer() {

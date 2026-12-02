@@ -5,7 +5,6 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.RectF
 import android.view.View
 import kotlin.math.cos
 import kotlin.math.min
@@ -33,9 +32,16 @@ class GoToCompassView(context: Context) : View(context) {
 
         drawDial(canvas, cx, cy, radius)
         drawNeedle(canvas, cx, cy, radius * 0.74f, 0.0, Color.rgb(52, 199, 89), 4f, arrowScale = 0.07f)
-        northRotationDegrees?.let {
-            drawNeedle(canvas, cx, cy, radius * 0.34f, it, Color.rgb(255, 59, 48), 6f, arrowScale = 0.08f)
-        }
+        drawNeedle(
+            canvas,
+            cx,
+            cy,
+            radius * 0.22f,
+            northRotationDegrees ?: 0.0,
+            Color.rgb(255, 59, 48),
+            4f,
+            arrowScale = 0.028f,
+        )
         drawNeedle(canvas, cx, cy, radius * 0.59f, targetRotationDegrees, targetColor, 6f, arrowScale = 0.08f)
 
         paint.style = Paint.Style.FILL
