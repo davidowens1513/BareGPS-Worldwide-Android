@@ -20,6 +20,7 @@ object GoToNavigation {
         current: GeoPoint?,
         target: GoToTarget,
         headingDegrees: Double?,
+        compassAvailable: Boolean = true,
         distanceFormatter: (Double) -> String,
     ): GoToNavigationPresentation {
         val targetPoint = GeoPoint(target.coordinate.latitude, target.coordinate.longitude)
@@ -33,7 +34,11 @@ object GoToNavigation {
                 bearing == null -> "Waiting..."
                 else -> "${bearing.roundToInt()}°"
             },
-            headingText = heading?.let { "${it.roundToInt()}°" } ?: "Waiting...",
+            headingText = when {
+                !compassAvailable -> "No Compass Detected"
+                heading != null -> "${heading.roundToInt()}°"
+                else -> "Waiting..."
+            },
             bearingDegrees = bearing,
             headingDegrees = heading,
             targetRotationDegrees = when {

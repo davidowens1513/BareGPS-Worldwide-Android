@@ -2,6 +2,8 @@ package ie.baregps.worldwide
 
 import android.app.AlertDialog
 import android.location.Location
+import android.util.TypedValue
+import android.view.Gravity
 import ie.baregps.worldwide.core.GeoPoint
 
 class GoToCompassDialogController(
@@ -47,11 +49,22 @@ class GoToCompassDialogController(
             current = latestLocation()?.let { GeoPoint(it.latitude, it.longitude) },
             target = currentTarget,
             headingDegrees = headingController.headingDegrees,
+            compassAvailable = headingController.compassAvailable,
             distanceFormatter = distanceFormatter,
         )
         currentViews.bearingValue.setFittedSingleLineText(presentation.bearingText, 36f)
         currentViews.bearingValue.setTextColor(lineColor())
-        currentViews.headingValue.setFittedSingleLineText(presentation.headingText, 36f)
+        if (headingController.compassAvailable) {
+            currentViews.headingValue.setSingleLine(true)
+            currentViews.headingValue.maxLines = 1
+            currentViews.headingValue.setFittedSingleLineText(presentation.headingText, 36f)
+        } else {
+            currentViews.headingValue.setSingleLine(false)
+            currentViews.headingValue.maxLines = 2
+            currentViews.headingValue.gravity = Gravity.CENTER
+            currentViews.headingValue.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+            currentViews.headingValue.text = "No Compass\nDetected"
+        }
         currentViews.distanceValue.setFittedSingleLineText(presentation.distanceText, 26f)
         currentViews.compass.update(
             targetRotationDegrees = presentation.targetRotationDegrees,

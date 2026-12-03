@@ -10,7 +10,12 @@ object RecordingLocationPolicy {
     const val ELEVATION_SMOOTHING_WINDOW = 6
     const val START_SETTLING_WINDOW_MILLIS = 30_000L
     const val MAXIMUM_START_LOCATION_AGE_MILLIS = 30_000L
-    const val BREADCRUMB_TRAIL_DURATION_MILLIS = 5 * 60 * 1000L
+    const val BREADCRUMB_TRAIL_DURATION_MILLIS = 150_000L
+    const val BREADCRUMB_TRAIL_MAXIMUM_LENGTH_METERS = 200.0
+    const val BREADCRUMB_MINIMUM_DISTANCE_METERS = 2.0
+    const val BREADCRUMB_MAXIMUM_HORIZONTAL_ACCURACY_METERS = 35f
+    const val BREADCRUMB_STALE_SAMPLE_INTERVAL_MILLIS = 60_000L
+    const val BREADCRUMB_STALE_SAMPLE_DISTANCE_METERS = 75.0
     const val SEGMENT_BREAK_GAP_MILLIS = 90_000L
     const val MAXIMUM_PLAUSIBLE_SPEED_METERS_PER_SECOND = 5.5
     const val SETTLING_MAXIMUM_PLAUSIBLE_SPEED_METERS_PER_SECOND = 2.5
@@ -33,6 +38,11 @@ object RecordingLocationPolicy {
             else -> MAXIMUM_HORIZONTAL_ACCURACY_METERS
         }
         return accuracy <= maximum
+    }
+
+    fun hasUsableBreadcrumbAccuracy(horizontalAccuracyMeters: Float?): Boolean {
+        val accuracy = horizontalAccuracyMeters ?: return false
+        return accuracy >= 0f && accuracy <= BREADCRUMB_MAXIMUM_HORIZONTAL_ACCURACY_METERS
     }
 
     fun isImplausibleJump(

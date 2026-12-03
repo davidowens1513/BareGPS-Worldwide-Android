@@ -31,6 +31,20 @@ class GoToNavigationTest {
     }
 
     @Test
+    fun presentationExplainsWhenCompassHardwareIsUnavailable() {
+        val presentation = GoToNavigation.presentation(
+            current = GeoPoint(53.0, -8.0),
+            target = target,
+            headingDegrees = null,
+            compassAvailable = false,
+        ) { "67 km" }
+
+        assertEquals("No Compass Detected", presentation.headingText)
+        assertEquals(90.0, presentation.targetRotationDegrees, 0.5)
+        assertNull(presentation.northRotationDegrees)
+    }
+
+    @Test
     fun presentationRotatesTargetAndNorthRelativeToDeviceHeading() {
         val presentation = GoToNavigation.presentation(GeoPoint(53.0, -8.0), target, 30.0) { "67 km" }
 

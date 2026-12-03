@@ -7,6 +7,21 @@ import org.junit.Test
 
 class RecordingLocationPolicyTest {
     @Test
+    fun breadcrumbLimitsMatchFieldTestPolicy() {
+        assertEquals(150_000L, RecordingLocationPolicy.BREADCRUMB_TRAIL_DURATION_MILLIS)
+        assertEquals(200.0, RecordingLocationPolicy.BREADCRUMB_TRAIL_MAXIMUM_LENGTH_METERS, 0.0)
+        assertEquals(2.0, RecordingLocationPolicy.BREADCRUMB_MINIMUM_DISTANCE_METERS, 0.0)
+    }
+
+    @Test
+    fun breadcrumbAccuracyRejectsMissingInvalidAndCoarseFixes() {
+        assertTrue(RecordingLocationPolicy.hasUsableBreadcrumbAccuracy(35f))
+        assertFalse(RecordingLocationPolicy.hasUsableBreadcrumbAccuracy(35.1f))
+        assertFalse(RecordingLocationPolicy.hasUsableBreadcrumbAccuracy(-1f))
+        assertFalse(RecordingLocationPolicy.hasUsableBreadcrumbAccuracy(null))
+    }
+
+    @Test
     fun ascentThresholdMatchesSmoothedMetricsNoiseFloor() {
         assertEquals(6.0, RecordingLocationPolicy.MINIMUM_ASCENT_INCREMENT_METERS, 0.0)
     }

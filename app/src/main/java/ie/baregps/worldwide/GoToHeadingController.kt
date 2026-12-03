@@ -27,15 +27,24 @@ class GoToHeadingController(
     var headingDegrees: Double? = null
         private set
 
+    val compassAvailable: Boolean
+        get() = rotationVector != null || (accelerometer != null && magnetometer != null)
+
     fun start() {
-        if (running) return
-        running = true
-        if (rotationVector != null) {
-            sensorManager.registerListener(this, rotationVector, SensorManager.SENSOR_DELAY_UI)
-        } else {
-            accelerometer?.let { sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
-            magnetometer?.let { sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
+        if (running || !compassAvailable) return
+        running = when {
+            rotationVector != null ->
+                sensorManager.registerListener(this, rotationVector, SensorManager.SENSOR_DELAY_UI)
+            accelerometer != null && magnetometer != null -> {
+                val accelerometerRegistered =
+                    sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_UI)
+                val magnetometerRegistered =
+                    sensorManager.registerListener(this, magnetometer, SensorManager.SENSOR_DELAY_UI)
+                accelerometerRegistered && magnetometerRegistered
+            }
+            else -> false
         }
+        if (!running) sensorManager.unregisterListener(this)
     }
 
     fun stop() {

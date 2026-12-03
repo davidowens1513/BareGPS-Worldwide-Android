@@ -102,6 +102,8 @@ class LocationTrailWorkflowController(
 
     fun appendBreadcrumbLocation(location: Location) {
         if (!mapSettings.showsSnailTrail || recordingSession.isRecording) return
+        val horizontalAccuracy = location.accuracy.takeIf { location.hasAccuracy() }
+        if (!RecordingLocationPolicy.hasUsableBreadcrumbAccuracy(horizontalAccuracy)) return
         val now = location.time.takeIf { it > 0L } ?: System.currentTimeMillis()
         val point = LatLng(location.latitude, location.longitude)
         if (breadcrumbTrailState.append(point, now)) refreshBreadcrumbTrailOverlay()
