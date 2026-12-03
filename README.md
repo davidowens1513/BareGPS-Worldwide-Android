@@ -50,6 +50,70 @@ git lfs pull
 
 The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
+## Release build and publication
+
+Release signing is deliberately external to the tracked Gradle configuration.
+Keep the BareGPS Worldwide keystore, alias and passwords outside Git.
+
+1. Pull the required Git LFS files, run the unit tests and build the unsigned
+   release APK:
+
+   ```bash
+   git lfs pull
+   ./gradlew testDebugUnitTest assembleRelease
+   ```
+
+   When a test phone is connected, also run the instrumented device tests:
+
+   ```bash
+   ./gradlew connectedDebugAndroidTest
+   ```
+
+2. Sign `app/build/outputs/apk/release/app-release-unsigned.apk` with the
+   existing BareGPS Worldwide release certificate. Use Android Studio's
+   **Generate Signed App Bundle or APK** workflow or the Android SDK
+   `apksigner` tool. Do not add signing credentials to `build.gradle.kts`,
+   `gradle.properties`, the README or any tracked file.
+
+3. Name the signed release using the version and build number, for example:
+
+   ```text
+   BareGPS-Worldwide-2.0.1-135-release.apk
+   ```
+
+4. Verify the signed APK before distribution:
+
+   ```bash
+   apksigner verify --verbose --print-certs BareGPS-Worldwide-2.0.1-135-release.apk
+   aapt dump badging BareGPS-Worldwide-2.0.1-135-release.apk
+   unzip -t BareGPS-Worldwide-2.0.1-135-release.apk
+   shasum -a 256 BareGPS-Worldwide-2.0.1-135-release.apk
+   ```
+
+   Confirm that:
+
+   - APK Signature Scheme v2 and v3 verification both pass.
+   - There is one signer.
+   - The signing-certificate SHA-256 digest is
+     `93664ae621448ff1d638cdc78c3feca0ce5407ec13b7fa5b5fcba332f0ceebec`.
+   - The package is `ie.baregps.worldwide`.
+   - `versionName` is `2.0.1` and `versionCode` is `135`.
+   - The minimum Android SDK is 24.
+
+5. Record the final APK SHA-256 in the release notes or checksum file. If the
+   APK changes, sign it again and repeat every verification step, even when the
+   version and build number remain unchanged.
+
+6. Upload the APK to the Apps by Onzy production asset bucket under its exact
+   versioned filename. In the `AppsByOnzy-Website` repository, add the path to
+   `site/assets/tracking-catalog.json`, regenerate the download catalogue and
+   deploy the download worker. Verify an HTTP `HEAD` request and a one-byte
+   range request against the public download URL.
+
+7. Keep the BareGPS Worldwide Android download button disabled until the final
+   device tests and remote checksum verification pass. Enable the button and
+   publish BareGPS.com only after release approval.
+
 ## Porting order
 
 1. Establish and test the independent Worldwide application identity.
