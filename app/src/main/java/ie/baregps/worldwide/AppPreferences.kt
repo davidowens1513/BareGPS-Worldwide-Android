@@ -1,6 +1,7 @@
 package ie.baregps.worldwide
 
 import android.content.SharedPreferences
+import ie.baregps.worldwide.core.GeoPoint
 import ie.baregps.worldwide.core.GridCoordinateSystem
 import org.json.JSONArray
 import org.json.JSONObject
@@ -117,7 +118,7 @@ class AppPreferences(private val preferences: SharedPreferences) {
     fun loadShowsAllWaypointCollections(): Boolean = safeBoolean(KEY_SHOW_ALL_WAYPOINT_COLLECTIONS, true)
     fun saveShowsAllWaypointCollections(value: Boolean) { preferences.edit().putBoolean(KEY_SHOW_ALL_WAYPOINT_COLLECTIONS, value).apply() }
 
-    fun loadShowsSnailTrail(): Boolean = safeBoolean(KEY_SHOWS_SNAIL_TRAIL, true)
+    fun loadShowsSnailTrail(): Boolean = safeBoolean(KEY_SHOWS_SNAIL_TRAIL, false)
 
     fun saveShowsSnailTrail(value: Boolean) {
         preferences.edit().putBoolean(KEY_SHOWS_SNAIL_TRAIL, value).apply()
@@ -165,6 +166,49 @@ class AppPreferences(private val preferences: SharedPreferences) {
 
     fun saveMapOrientationMode(value: MapOrientationMode) {
         preferences.edit().putString(KEY_MAP_ORIENTATION_MODE, value.raw).apply()
+    }
+
+    fun loadCompassDamping(): Float {
+        if (!preferences.contains(KEY_COMPASS_DAMPING)) return CompassDamping.DEFAULT
+        val stored = CompassDamping.normalized(safeFloat(KEY_COMPASS_DAMPING, CompassDamping.DEFAULT))
+        if (!preferences.contains(KEY_COMPASS_DAMPING)) return CompassDamping.DEFAULT
+        if (safeInt(KEY_COMPASS_DAMPING_SCALE_VERSION, 1) >= CompassDamping.SCALE_VERSION) return stored
+
+        return CompassDamping.migratedLegacyValue(stored).also { migrated ->
+            preferences.edit()
+                .putFloat(KEY_COMPASS_DAMPING, migrated)
+                .putInt(KEY_COMPASS_DAMPING_SCALE_VERSION, CompassDamping.SCALE_VERSION)
+                .apply()
+        }
+    }
+
+    fun saveCompassDamping(value: Float) {
+        preferences.edit()
+            .putFloat(KEY_COMPASS_DAMPING, CompassDamping.normalized(value))
+            .putInt(KEY_COMPASS_DAMPING_SCALE_VERSION, CompassDamping.SCALE_VERSION)
+            .apply()
+    }
+
+    fun loadLastDetectedLocation(): GeoPoint? {
+        val latitudeRaw = safeOptionalString(KEY_LAST_DETECTED_LATITUDE)
+        val longitudeRaw = safeOptionalString(KEY_LAST_DETECTED_LONGITUDE)
+        if (latitudeRaw == null && longitudeRaw == null) return null
+        val point = GeoPoint(
+            latitude = latitudeRaw?.toDoubleOrNull() ?: Double.NaN,
+            longitude = longitudeRaw?.toDoubleOrNull() ?: Double.NaN,
+        )
+        if (MapStartupPolicy.isValid(point)) return point
+        preferences.edit().remove(KEY_LAST_DETECTED_LATITUDE).remove(KEY_LAST_DETECTED_LONGITUDE).apply()
+        addRecoveryNotice("A damaged remembered map location was reset safely.")
+        return null
+    }
+
+    fun saveLastDetectedLocation(point: GeoPoint) {
+        if (!MapStartupPolicy.isValid(point)) return
+        preferences.edit()
+            .putString(KEY_LAST_DETECTED_LATITUDE, point.latitude.toString())
+            .putString(KEY_LAST_DETECTED_LONGITUDE, point.longitude.toString())
+            .apply()
     }
 
     fun loadMapInteractionLocked(): Boolean {
@@ -346,6 +390,20 @@ class AppPreferences(private val preferences: SharedPreferences) {
             default
         }
 
+    private fun safeFloat(key: String, default: Float): Float =
+        runCatching { preferences.getFloat(key, default) }.getOrElse {
+            preferences.edit().remove(key).apply()
+            addRecoveryNotice("A damaged setting was reset safely.")
+            default
+        }
+
+    private fun safeInt(key: String, default: Int): Int =
+        runCatching { preferences.getInt(key, default) }.getOrElse {
+            preferences.edit().remove(key).apply()
+            addRecoveryNotice("A damaged setting was reset safely.")
+            default
+        }
+
     private fun safeStringSet(key: String, default: Set<String>): Set<String> =
         runCatching { preferences.getStringSet(key, default).orEmpty().toSet() }.getOrElse {
             preferences.edit().remove(key).apply()
@@ -397,6 +455,10 @@ class AppPreferences(private val preferences: SharedPreferences) {
         private const val KEY_MARKER_COLOR_PREFIX = "markerColor."
         private const val KEY_SELECTED_LAYER_NAME = "selectedLayerName"
         private const val KEY_MAP_ORIENTATION_MODE = "mapOrientationMode"
+        private const val KEY_COMPASS_DAMPING = "compassDamping"
+        private const val KEY_COMPASS_DAMPING_SCALE_VERSION = "compassDampingScaleVersion"
+        private const val KEY_LAST_DETECTED_LATITUDE = "lastDetectedLatitude"
+        private const val KEY_LAST_DETECTED_LONGITUDE = "lastDetectedLongitude"
         private const val KEY_MAP_GESTURE_LOCK_ENABLED = "mapGestureLockEnabled"
         private const val KEY_MAP_INTERACTION_LOCKED = "mapInteractionLocked"
         private const val KEY_SELECTED_CACHE_DETAIL_LEVEL = "selectedCacheDetailLevel"

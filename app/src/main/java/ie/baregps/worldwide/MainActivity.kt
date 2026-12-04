@@ -97,10 +97,10 @@ class MainActivity : ComponentActivity() {
             handleMapCameraIdle = ::handleMapCameraIdle,
             handleMapGestureStarted = { isFollowingUser = false },
             initialCameraTarget = {
-                worldwideMapManager.activeRegion?.openingView()?.let { LatLng(it.latitude, it.longitude) }
+                LatLng(startupMapView.coordinate.latitude, startupMapView.coordinate.longitude)
             },
             initialCameraZoom = {
-                worldwideMapManager.activeRegion?.openingView()?.zoom ?: 2.0
+                startupMapView.zoom
             },
         )
     }
@@ -197,7 +197,7 @@ class MainActivity : ComponentActivity() {
             breadcrumbTrailState = breadcrumbTrailState,
             snailTrailLocationUpdateController = { snailTrailLocationUpdateController },
             latestLocation = { latestKnownLocation },
-            setLatestLocation = { location -> latestKnownLocation = location },
+            setLatestLocation = ::setLatestKnownLocation,
             isFollowingUser = { isFollowingUser },
             setFollowingUser = { following -> isFollowingUser = following },
             mapZoom = { map?.cameraPosition?.zoom },
@@ -440,7 +440,11 @@ class MainActivity : ComponentActivity() {
     }
     private val goToCompassDialogBuilder: GoToCompassDialogBuilder by lazy { GoToCompassDialogBuilder(this, ::dp) }
     private val goToHeadingController: GoToHeadingController by lazy {
-        GoToHeadingController(this) { goToCompassDialogController.update() }
+        GoToHeadingController(
+            context = this,
+            smoothingFactor = { CompassDamping.smoothingFactor(mapSettings.compassDamping) },
+            onHeadingChanged = { goToCompassDialogController.update() },
+        )
     }
     private val goToCompassDialogController: GoToCompassDialogController by lazy {
         GoToCompassDialogController(
@@ -540,6 +544,7 @@ class MainActivity : ComponentActivity() {
             addMarkerColorRow = { groupTitle, option -> markerColorRow(groupTitle, option) },
             addTrackRecordingQualitySegmented = { trackRecordingQualitySegmented() },
             onTrackRecordingDescriptionView = { trackRecordingDescriptionView = it },
+            onCompassDampingChanged = settingsWorkflowController::selectCompassDamping,
             onMapInteractionLock = settingsWorkflowController::toggleMapInteractionLock,
             onShowIrishGrid = settingsWorkflowController::toggleIrishGridVisibility,
             onOpenBareMapDetail = settingsWorkflowController::toggleOpenBareMapDetail,
@@ -607,6 +612,8 @@ class MainActivity : ComponentActivity() {
     private val breadcrumbTrailState = BreadcrumbTrailState()
     private val goToSessionState = GoToSessionState()
     private var latestKnownLocation: Location? = null
+    private var startupMapView: MapStartupView = MapStartupPolicy.freshInstallView
+    private var persistedDetectedLocationThisSession = false
     private var exportPreparingDialog: AlertDialog? = null
     private val mapSettings = MapSettingsState()
     private var isFollowingUser = false
@@ -656,7 +663,7 @@ class MainActivity : ComponentActivity() {
             gpxDialogBuilder = gpxDialogBuilder,
             gpxStorage = gpxStorage,
             stopTrailRecording = ::stopTrailRecording,
-            setLatestLocation = { location -> latestKnownLocation = location },
+            setLatestLocation = ::setLatestKnownLocation,
             updateCurrentLocationMarker = ::updateCurrentLocationMarker,
             refreshBreadcrumbTrailOverlay = ::refreshBreadcrumbTrailOverlay,
             refreshRecordingTrailOverlay = ::refreshRecordingTrailOverlay,
@@ -726,7 +733,7 @@ class MainActivity : ComponentActivity() {
             goToLocationUpdateController = goToLocationUpdateController,
             map = { map },
             latestLocation = { latestKnownLocation },
-            setLatestLocation = { location -> latestKnownLocation = location },
+            setLatestLocation = ::setLatestKnownLocation,
             goToColor = { markerColor("goToLine") },
             lineTapThresholdPx = { dp(18f) },
             endpointExclusionRadiusPx = { dp(28f) },
@@ -772,7 +779,7 @@ class MainActivity : ComponentActivity() {
             val accepted = intent.getBooleanExtra(RecordingForegroundService.EXTRA_LOCATION_ACCEPTED, false)
             val hadTrackPointsBeforeBroadcast = recordingSession.hasTrackPoints
             locationFromRecordingBroadcast(intent)?.let { location ->
-                latestKnownLocation = location
+                setLatestKnownLocation(location)
                 updateCurrentLocationMarker(location)
                 val shouldRecenter = RecordingBroadcastMapPolicy.shouldRecenter(
                     accepted = accepted,
@@ -812,6 +819,10 @@ class MainActivity : ComponentActivity() {
         mapSettings.load(appPreferences, ::offlineSafeLayerName)
         appSelectionState.load(appPreferences)
         markerColorState.load(appPreferences, AppPalette.markerColorOptions() + AppPalette.trackColorOptions())
+        startupMapView = MapStartupPolicy.resolve(
+            rememberedLocation = appPreferences.loadLastDetectedLocation(),
+            activeRegionOpeningView = worldwideMapManager.activeRegion?.openingView(),
+        )
         restoreActiveRecordingState()
 
         val root = FrameLayout(this)
@@ -1056,6 +1067,23 @@ class MainActivity : ComponentActivity() {
         locationTrailWorkflowController.recenterOnLocation(location)
     }
 
+    private fun setLatestKnownLocation(location: Location) {
+        val copy = Location(location)
+        latestKnownLocation = copy
+        if (persistedDetectedLocationThisSession) return
+        persistDetectedLocation(copy)
+    }
+
+    private fun persistDetectedLocation(location: Location?) {
+        val detected = location ?: return
+        val accuracy = detected.accuracy.takeIf { detected.hasAccuracy() }
+        if (!RecordingLocationPolicy.hasUsableBreadcrumbAccuracy(accuracy)) return
+        val point = GeoPoint(detected.latitude, detected.longitude)
+        if (!MapStartupPolicy.isValid(point)) return
+        appPreferences.saveLastDetectedLocation(point)
+        persistedDetectedLocationThisSession = true
+    }
+
     @Suppress("MissingPermission")
     private fun recenterRecordingOnResumeIfPossible() {
         locationTrailWorkflowController.recenterRecordingOnResumeIfPossible()
@@ -1149,7 +1177,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updateGpsReadinessLocation(location: Location) {
-        latestKnownLocation = Location(location)
+        setLatestKnownLocation(location)
         updateCurrentLocationMarker(location)
         if (recenterWhenGpsFixArrives) {
             recenterWhenGpsFixArrives = false
@@ -1961,6 +1989,7 @@ class MainActivity : ComponentActivity() {
         goToCompassDialogController.resume()
     }
     override fun onPause() {
+        persistDetectedLocation(latestKnownLocation)
         goToCompassDialogController.pause()
         stopGoToLocationUpdates()
         stopSnailTrailUpdates()

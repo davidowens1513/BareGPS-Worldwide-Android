@@ -29,6 +29,11 @@ class SettingsWorkflowController(
         applyMapOrientationMode()
     }
 
+    fun selectCompassDamping(value: Float) {
+        mapSettings.compassDamping = CompassDamping.normalized(value)
+        appPreferences.saveCompassDamping(mapSettings.compassDamping)
+    }
+
     fun selectTrackRecordingQuality(quality: TrackRecordingQuality) {
         appSelectionState.selectTrackRecordingQuality(quality, appPreferences)
     }

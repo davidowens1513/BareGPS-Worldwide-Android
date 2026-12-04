@@ -36,6 +36,16 @@ class AboutContentTest {
     }
 
     @Test
+    fun androidSetupHasWarningAndSetupGuideLink() {
+        val androidSetup = AboutContent.postMenuSections.single { it.title == "Android Setup" }
+
+        assertTrue(androidSetup.warningText.orEmpty().startsWith("Android gps can be tricky"))
+        assertEquals("Fuller instructions are at ", androidSetup.bottomLink?.prefix)
+        assertEquals("BareGPS Worldwide Android Setup Guide", androidSetup.bottomLink?.label)
+        assertEquals("https://baregps.com/apps/worldwide/setup/#android", androidSetup.bottomLink?.url)
+    }
+
+    @Test
     fun menuItemsKeepRailOrder() {
         assertEquals(
             listOf(

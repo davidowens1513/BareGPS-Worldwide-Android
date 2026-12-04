@@ -12,7 +12,10 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.text.SpannableString
+import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.method.LinkMovementMethod
+import android.text.style.ClickableSpan
 import android.text.style.StyleSpan
 import android.view.Gravity
 import android.view.View
@@ -111,11 +114,15 @@ class AboutDialogBuilder(
     private fun LinearLayout.aboutSection(section: AboutTextSection) {
         aboutCustomSection(section.title) {
             val emphasizedPhrases = if (section.title == "Android Setup") androidSetupEmphasis else emptyList()
+            section.warningText?.let { text -> warningText(text) }
             section.paragraphs.forEachIndexed { index, paragraph ->
                 bodyText(paragraph, emphasizedPhrases)
                 if (index == 0) {
                     section.imageResourceName?.let { resourceName -> aboutImage(resourceName) }
                 }
+            }
+            section.bottomLink?.let { link ->
+                sectionLink(link)
             }
         }
     }
@@ -239,6 +246,17 @@ class AboutDialogBuilder(
         })
     }
 
+    private fun LinearLayout.warningText(text: String) {
+        addView(TextView(context).apply {
+            this.text = text
+            textSize = 13f
+            setTextColor(Color.rgb(218, 55, 48))
+            gravity = Gravity.START
+            setLineSpacing(dpFloat(1f), 1.0f)
+            setPadding(0, dp(2), 0, dp(8))
+        })
+    }
+
     private fun LinearLayout.subheading(text: String) {
         addView(TextView(context).apply {
             this.text = text
@@ -257,6 +275,36 @@ class AboutDialogBuilder(
         setTextColor(blue)
         gravity = Gravity.CENTER
         setOnClickListener { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+    }
+
+    private fun LinearLayout.sectionLink(link: AboutLink) {
+        val text = SpannableStringBuilder(link.prefix).append(link.label)
+        val linkStart = link.prefix.length
+        text.setSpan(
+            object : ClickableSpan() {
+                override fun onClick(widget: View) {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.url)))
+                }
+
+                override fun updateDrawState(drawState: android.text.TextPaint) {
+                    drawState.color = blue
+                    drawState.isUnderlineText = true
+                }
+            },
+            linkStart,
+            text.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+        )
+        addView(TextView(context).apply {
+            this.text = text
+            textSize = 13f
+            setTextColor(Color.rgb(80, 80, 86))
+            gravity = Gravity.START
+            movementMethod = LinkMovementMethod.getInstance()
+            highlightColor = Color.TRANSPARENT
+            setLineSpacing(dpFloat(1f), 1.0f)
+            setPadding(0, dp(4), 0, dp(4))
+        }, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
     }
 
     private fun LinearLayout.aboutImage(resourceName: String) {

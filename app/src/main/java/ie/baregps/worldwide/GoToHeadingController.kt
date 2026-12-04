@@ -11,6 +11,7 @@ import kotlin.math.PI
 
 class GoToHeadingController(
     context: Context,
+    private val smoothingFactor: () -> Double,
     private val onHeadingChanged: () -> Unit,
 ) : SensorEventListener {
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
@@ -76,7 +77,7 @@ class GoToHeadingController(
         val orientation = FloatArray(3)
         SensorManager.getOrientation(adjusted, orientation)
         val rawHeading = orientation[0].toDouble() * 180.0 / PI
-        headingDegrees = GoToNavigation.smoothedHeading(headingDegrees, rawHeading)
+        headingDegrees = GoToNavigation.smoothedHeading(headingDegrees, rawHeading, smoothingFactor())
         onHeadingChanged()
     }
 

@@ -1,6 +1,13 @@
 package ie.baregps.worldwide
 
-data class AboutTextSection(val title: String, val paragraphs: List<String>, val imageResourceName: String? = null)
+data class AboutLink(val label: String, val url: String, val prefix: String = "")
+data class AboutTextSection(
+    val title: String,
+    val paragraphs: List<String>,
+    val imageResourceName: String? = null,
+    val warningText: String? = null,
+    val bottomLink: AboutLink? = null,
+)
 data class AboutMenuItem(val icon: RailIcon, val title: String, val detail: String)
 
 object AboutContent {
@@ -63,7 +70,14 @@ object AboutContent {
         AboutTextSection("Android Setup", listOf(
             "Before a walk, turn Location on, allow precise location, and check that BareGPS Worldwide is not in Sleeping apps or Deep sleeping apps. If your phone offers a battery setting for the app, choose Unrestricted or allow background activity.",
             "Download an OpenBareMap region or cache the required OpenTopoMap or Satellite area before leaving coverage. Confirm that the map and current position appear, then wait for GPS accuracy to settle before starting a recording.",
-        )),
+        ),
+            warningText = "Android gps can be tricky to get working correctly.  Although they all use a version of the Android OS, there are an enormous number of manufacturers, many of whom have tailored their version of the OS, their menu systems and ways of doing things. GPS apps are battery heavy, so the phone manufacturers, really, really, want to prevent heavy use. As a result the relevant settings are often buried layers deep.  They can also revert to the default setting after each use, so it is good advice to identify and check your individual phone settings before each use.",
+            bottomLink = AboutLink(
+                label = "BareGPS Worldwide Android Setup Guide",
+                url = "https://baregps.com/apps/worldwide/setup/#android",
+                prefix = "Fuller instructions are at ",
+            ),
+        ),
         AboutTextSection("OpenBareMap", listOf(
             "OpenBareMap is a hiking-focused map available as optional regional downloads in Settings. Downloads use Wi-Fi by default. You can keep several maps on the device. Show on Map closes the downloads dialog and takes you to that region.",
             "Full map details on OpenBareMap.com",

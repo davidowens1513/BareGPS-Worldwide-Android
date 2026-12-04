@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.core.view.setPadding
@@ -26,6 +27,7 @@ class SettingsDialogBuilder(
         parent: LinearLayout,
         selectedCoordinateSystem: GridCoordinateSystem?,
         selectedMapOrientationDescription: String,
+        compassDamping: Float,
         isMapInteractionLocked: Boolean,
         showsIrishGrid: Boolean,
         visibleOpenBareMapDetails: Set<OpenBareMapDetail>,
@@ -39,6 +41,7 @@ class SettingsDialogBuilder(
         addGridOpacitySegmented: LinearLayout.() -> Unit,
         addMarkerColorRow: LinearLayout.(String, MarkerColorOption) -> Unit,
         addTrackRecordingQualitySegmented: LinearLayout.() -> Unit,
+        onCompassDampingChanged: (Float) -> Unit,
         onMapInteractionLock: () -> Unit,
         onShowIrishGrid: () -> Unit,
         onOpenBareMapDetail: (OpenBareMapDetail) -> Unit,
@@ -61,6 +64,11 @@ class SettingsDialogBuilder(
             sectionText("Choose whether the map stays north-up or rotates toward your heading.")
             addMapOrientationSegmented()
             onMapOrientationDescriptionView(sectionText(selectedMapOrientationDescription))
+        }
+        parent.card {
+            heading("Compass Damping")
+            sectionText("Adjust how strongly live compass readings are smoothed. More damping steadies the compass but makes it respond more slowly.")
+            compassDampingSlider(compassDamping, onCompassDampingChanged)
         }
         parent.card {
             heading("Map Interaction")
@@ -179,6 +187,42 @@ class SettingsDialogBuilder(
             }
         }
         addView(spinner, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+    }
+
+    private fun LinearLayout.compassDampingSlider(
+        damping: Float,
+        onChanged: (Float) -> Unit,
+    ) {
+        addView(SeekBar(context).apply {
+            max = CompassDamping.MAX_PROGRESS
+            progress = CompassDamping.progress(damping)
+            contentDescription = "Compass damping"
+            minimumHeight = dp(44)
+            thumbTintList = ColorStateList.valueOf(blue)
+            progressTintList = ColorStateList.valueOf(blue)
+            progressBackgroundTintList = ColorStateList.valueOf(Color.rgb(198, 198, 202))
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    if (fromUser) onChanged(CompassDamping.fromProgress(progress))
+                }
+
+                override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+                override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+            })
+        }, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(sliderLabel("No damping", Gravity.START), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(sliderLabel("Maximum", Gravity.END), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }, LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+    }
+
+    private fun sliderLabel(text: String, gravity: Int): TextView = TextView(context).apply {
+        this.text = text
+        textSize = 12f
+        setTextColor(Color.rgb(72, 72, 78))
+        this.gravity = gravity
     }
 
     private fun LinearLayout.checkboxRow(
