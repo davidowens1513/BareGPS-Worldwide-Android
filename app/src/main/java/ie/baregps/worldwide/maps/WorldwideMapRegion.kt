@@ -26,9 +26,23 @@ data class WorldwideMapRegion(
     val bounds: List<Double>,
     val coveragePolygons: List<List<List<List<Double>>>>?,
     val group: WorldwideMapGroup?,
+    val country: String? = null,
+    val countryCodes: List<String> = emptyList(),
+    val classification: String? = null,
 ) {
     val centerLatitude: Double get() = (bounds[1] + bounds[3]) / 2.0
     val centerLongitude: Double get() = (bounds[0] + bounds[2]) / 2.0
+    val displayTitle: String get() = title.substringBefore('\n').trim()
+    val catalogueContext: String?
+        get() {
+            if (country != null && classification != null && countryCodes.isNotEmpty()) {
+                val flags = countryCodes.joinToString(" ", transform = ::flag)
+                return "$flags $country · $classification"
+            }
+            return title.lineSequence().drop(1).joinToString(" ").trim().ifBlank { null }
+        }
+    val catalogueSearchText: String
+        get() = listOfNotNull(displayTitle, country, classification).joinToString(" ")
 
     fun openingView(): WorldwideMapOpeningView {
         if (id == "azores" && contains(PONTA_DELGADA_LATITUDE, PONTA_DELGADA_LONGITUDE)) {
@@ -78,12 +92,24 @@ data class WorldwideMapRegion(
         .put("bounds", JSONArray(bounds))
         .also { json -> coveragePolygons?.let { json.put("coveragePolygons", JSONArray(it)) } }
         .also { json -> group?.let { json.put("group", JSONObject().put("id", it.id).put("title", it.title).put("order", it.order)) } }
+        .also { json -> country?.let { json.put("country", it) } }
+        .also { json -> if (countryCodes.isNotEmpty()) json.put("countryCodes", JSONArray(countryCodes)) }
+        .also { json -> classification?.let { json.put("classification", it) } }
 
     companion object {
         private const val PONTA_DELGADA_LATITUDE = 37.7423
         private const val PONTA_DELGADA_LONGITUDE = -25.67093
         private val idPattern = Regex("^[a-z0-9]+(?:-[a-z0-9]+)*$")
         private val shaPattern = Regex("^[0-9a-f]{64}$")
+        private val countryCodePattern = Regex("^[A-Z]{2}$")
+        private val classifications = setOf(
+            "Long-distance trail",
+            "National park",
+            "Mountain area",
+            "Islands",
+            "Walking area",
+            "Geographical region",
+        )
 
         fun fromJson(json: JSONObject): WorldwideMapRegion {
             val id = json.getString("id")
@@ -97,6 +123,10 @@ data class WorldwideMapRegion(
             val group = json.optJSONObject("group")?.let {
                 WorldwideMapGroup(it.getString("id"), it.getString("title"), it.getInt("order"))
             }
+            val hasPresentation = json.has("country") || json.has("countryCodes") || json.has("classification")
+            val country = json.optString("country").takeIf(String::isNotBlank)
+            val countryCodes = json.optJSONArray("countryCodes")?.stringList().orEmpty()
+            val classification = json.optString("classification").takeIf(String::isNotBlank)
 
             val uri = URI(url)
             require(id.length <= 80 && idPattern.matches(id)) { "Invalid map ID" }
@@ -115,8 +145,31 @@ data class WorldwideMapRegion(
                     require(ring.size >= 4 && ring.all { point -> point.size == 2 && point.all(Double::isFinite) }) { "Invalid coverage ring" }
                 }
             }
-            return WorldwideMapRegion(id, title, version, url, sha256, bytes, bounds, coverage, group)
+            if (hasPresentation) {
+                require(country != null && country.length <= 120) { "Invalid map country" }
+                require(countryCodes.size in 1..8 && countryCodes.distinct().size == countryCodes.size) { "Invalid map country codes" }
+                require(countryCodes.all(countryCodePattern::matches)) { "Invalid map country code" }
+                require(classification in classifications) { "Invalid map classification" }
+            }
+            return WorldwideMapRegion(
+                id,
+                title,
+                version,
+                url,
+                sha256,
+                bytes,
+                bounds,
+                coverage,
+                group,
+                country,
+                countryCodes,
+                classification,
+            )
         }
+
+        private fun flag(code: String): String = code.map { character ->
+            String(Character.toChars(0x1F1E6 + (character - 'A')))
+        }.joinToString("")
 
         private fun contains(latitude: Double, longitude: Double, ring: List<List<Double>>): Boolean {
             var inside = false
@@ -149,6 +202,7 @@ data class WorldwideMapRegion(
         }
 
         private fun JSONArray.doubleList(): List<Double> = List(length()) { getDouble(it) }
+        private fun JSONArray.stringList(): List<String> = List(length()) { getString(it) }
         private fun JSONArray.pointList(): List<List<Double>> = List(length()) { getJSONArray(it).doubleList() }
         private fun JSONArray.ringList(): List<List<List<Double>>> = List(length()) { getJSONArray(it).pointList() }
         private fun JSONArray.polygonList(): List<List<List<List<Double>>>> = List(length()) { getJSONArray(it).ringList() }

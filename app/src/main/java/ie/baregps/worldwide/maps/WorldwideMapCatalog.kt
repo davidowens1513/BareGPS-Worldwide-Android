@@ -6,8 +6,8 @@ import org.json.JSONObject
 
 object WorldwideMapCatalog {
     const val ASSET_NAME = "WorldwideMapCatalog.json"
-    private const val MAXIMUM_BYTES = 5_000_000
-    private const val MAXIMUM_REGIONS = 256
+    internal const val MAXIMUM_BYTES = 20_000_000
+    internal const val MAXIMUM_REGIONS = 1_024
 
     fun load(assets: AssetManager): List<WorldwideMapRegion> =
         assets.open(ASSET_NAME).bufferedReader().use { decode(it.readText()) }
@@ -44,6 +44,34 @@ object WorldwideMapCatalog {
     fun encode(regions: List<WorldwideMapRegion>): String =
         JSONArray().apply { regions.forEach { put(it.toJson()) } }.toString()
 
+    fun mergeBundledAndSaved(
+        bundled: List<WorldwideMapRegion>,
+        saved: List<WorldwideMapRegion>,
+    ): List<WorldwideMapRegion> {
+        val merged = bundled.associateBy(WorldwideMapRegion::id).toMutableMap()
+        saved.forEach { savedRegion ->
+            val bundledRegion = merged[savedRegion.id]
+            val candidate = if (
+                bundledRegion?.country != null &&
+                (savedRegion.country == null || savedRegion.countryCodes.isEmpty() || savedRegion.classification == null)
+            ) {
+                savedRegion.copy(
+                    title = bundledRegion.title,
+                    group = bundledRegion.group,
+                    country = bundledRegion.country,
+                    countryCodes = bundledRegion.countryCodes,
+                    classification = bundledRegion.classification,
+                )
+            } else {
+                savedRegion
+            }
+            if (bundledRegion == null || compareVersions(candidate.version, bundledRegion.version) >= 0) {
+                merged[candidate.id] = candidate
+            }
+        }
+        return merged.values.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.displayTitle })
+    }
+
     private fun decodeArray(array: JSONArray): List<WorldwideMapRegion> {
         require(array.length() in 1..MAXIMUM_REGIONS) { "Invalid map catalogue size" }
         val ids = HashSet<String>()
@@ -51,6 +79,16 @@ object WorldwideMapCatalog {
             WorldwideMapRegion.fromJson(array.getJSONObject(index)).also {
                 require(ids.add(it.id)) { "Duplicate map ID: ${it.id}" }
             }
-        }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+        }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.displayTitle })
+    }
+
+    private fun compareVersions(left: String, right: String): Int {
+        val leftParts = left.split('.').map { it.toIntOrNull() ?: 0 }
+        val rightParts = right.split('.').map { it.toIntOrNull() ?: 0 }
+        for (index in 0 until maxOf(leftParts.size, rightParts.size)) {
+            val comparison = (leftParts.getOrElse(index) { 0 }).compareTo(rightParts.getOrElse(index) { 0 })
+            if (comparison != 0) return comparison
+        }
+        return 0
     }
 }

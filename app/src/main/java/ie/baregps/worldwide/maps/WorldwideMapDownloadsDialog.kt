@@ -350,7 +350,7 @@ class WorldwideMapDownloadsDialog(
         val regions = manager.regions.filter { region ->
             (!downloadedOnly || manager.isInstalled(region) || manager.hasUpdate(region)) &&
                 terms.all { term ->
-                    "${region.title} ${region.group?.title.orEmpty()}".lowercase(Locale.getDefault()).contains(term)
+                    "${region.catalogueSearchText} ${region.group?.title.orEmpty()}".lowercase(Locale.getDefault()).contains(term)
                 }
         }
         val groups = regions.groupBy { it.group ?: WorldwideMapGroup("", "Other areas", Int.MAX_VALUE) }
@@ -371,7 +371,7 @@ class WorldwideMapDownloadsDialog(
             val expanded = terms.isNotEmpty() || downloadedOnly || group.id in openGroups
             list.addView(groupHeader(group, expanded, canToggle = terms.isEmpty() && !downloadedOnly))
             if (expanded) {
-                maps.sortedBy { it.title }.forEachIndexed { index, region ->
+                maps.sortedBy { it.displayTitle }.forEachIndexed { index, region ->
                     val row = mapRow(region, state)
                     if (index == 0) firstMapViews[group.id] = row
                     list.addView(row)
@@ -432,9 +432,9 @@ class WorldwideMapDownloadsDialog(
             else -> IconKind.Download
         }
         val actionDescription = when {
-            active -> "Cancel download for ${region.title}"
-            installed || update -> "Manage ${region.title}"
-            else -> "Download ${region.title}"
+            active -> "Cancel download for ${region.displayTitle}"
+            installed || update -> "Manage ${region.displayTitle}"
+            else -> "Download ${region.displayTitle}"
         }
         val enabled = transfer !is WorldwideMapTransferState.Refreshing &&
             (active || installed || update || transfer !is WorldwideMapTransferState.Downloading && transfer !is WorldwideMapTransferState.Installing)
@@ -442,14 +442,21 @@ class WorldwideMapDownloadsDialog(
         return LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            minimumHeight = dp(56)
+            minimumHeight = dp(72)
             setPadding(dp(18), dp(4), 0, dp(4))
             addView(LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
-                addView(body(region.title).apply {
+                addView(body(region.displayTitle).apply {
                     textSize = 15f
                     setTextColor(Color.BLACK)
                 })
+                region.catalogueContext?.let { contextLine ->
+                    addView(body(contextLine).apply {
+                        textSize = 12f
+                        setTextColor(secondaryText)
+                        maxLines = 2
+                    })
+                }
                 addView(body(details).apply {
                     textSize = 12f
                     setTextColor(secondaryText)
@@ -487,7 +494,7 @@ class WorldwideMapDownloadsDialog(
             add(PanelDialogAction("Cancel", PanelDialogActionRole.Cancel) {})
         }
         panelDialogHost.showActionDialog(
-            title = region.title,
+            title = region.displayTitle,
             message = "Show this region on the map, or manage its download. Downloaded maps switch automatically as you pan.",
             actions = actions,
         )
@@ -496,7 +503,7 @@ class WorldwideMapDownloadsDialog(
     private fun showDeleteConfirmation(region: WorldwideMapRegion) {
         panelDialogHost.showActionDialog(
             title = "Delete Download?",
-            message = "Remove the downloaded ${region.title} map from this device?",
+            message = "Remove the downloaded ${region.displayTitle} map from this device?",
             actions = listOf(
                 PanelDialogAction("Delete", PanelDialogActionRole.Destructive) { manager.remove(region) },
                 PanelDialogAction("Cancel", PanelDialogActionRole.Cancel) {},

@@ -27,9 +27,9 @@ android {
         minSdk = 24
         targetSdk = 37
         // The Android port is initially targeting feature parity with the
-        // released iOS specification: BareGPS Worldwide 2.0.1 (build 135).
-        versionCode = 135
-        versionName = "2.0.1"
+        // released iOS specification: BareGPS Worldwide 2.0.2 (build 136).
+        versionCode = 136
+        versionName = "2.0.2"
 
         buildConfigField("String", "GEOAPIFY_API_KEY", "\"$geoapifyApiKey\"")
 

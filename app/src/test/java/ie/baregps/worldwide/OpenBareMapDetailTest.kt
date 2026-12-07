@@ -6,7 +6,7 @@ import org.junit.Test
 
 class OpenBareMapDetailTest {
     @Test
-    fun `defaults match Worldwide build 135`() {
+    fun `defaults match Worldwide build 136`() {
         assertEquals(
             setOf("hillshade", "landCover", "boundaries", "minorRoads", "railwaysAndStations", "hikingRoutes"),
             OpenBareMapDetail.defaultVisible.map(OpenBareMapDetail::rawValue).toSet(),

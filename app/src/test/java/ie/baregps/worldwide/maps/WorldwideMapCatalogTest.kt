@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 
 class WorldwideMapCatalogTest {
@@ -24,7 +26,10 @@ class WorldwideMapCatalogTest {
         """
         [{
           "id":"azores",
-          "title":"Azores",
+          "title":"Azores\n🇵🇹 Portugal · Islands",
+          "country":"Portugal",
+          "countryCodes":["PT"],
+          "classification":"Islands",
           "version":"2.0.1",
           "url":"https://downloads.appsbyonzy.dev/OpenBareMap/azores/2.0.1/app-bundles-v1/android/OpenBareMap-Azores-Android-Bundle.zip",
           "sha256":"db23074c4e759bfd20f2a6b8e9f078d363d07416c091a34c2e4bc1ad5bc8d3b3",
@@ -39,7 +44,10 @@ class WorldwideMapCatalogTest {
     fun decodesAndroidReleaseMetadataAndCoverage() {
         val region = WorldwideMapCatalog.decode(azores).single()
 
-        assertEquals("Azores", region.title)
+        assertEquals("Azores", region.displayTitle)
+        assertEquals("🇵🇹 Portugal · Islands", region.catalogueContext)
+        assertTrue("Portugal" in region.catalogueSearchText)
+        assertTrue("Islands" in region.catalogueSearchText)
         assertEquals(77_464_608L, region.bytes)
         assertEquals("Atlantic Islands", region.group?.title)
         assertTrue(region.contains(37.74, -25.67))
@@ -60,8 +68,9 @@ class WorldwideMapCatalogTest {
     fun bundledCatalogContainsOnlyAndroidEditions() {
         val catalog = WorldwideMapCatalog.decode(File("src/main/assets/WorldwideMapCatalog.json").readText())
 
-        assertEquals(136, catalog.size)
+        assertEquals(256, catalog.size)
         assertTrue(catalog.all { "/android/" in it.url && it.url.endsWith("-Android-Bundle.zip") })
+        assertTrue(catalog.all { it.country != null && it.countryCodes.isNotEmpty() && it.classification != null })
         assertEquals(77_464_608L, catalog.single { it.id == "azores" }.bytes)
         assertTrue(catalog.any { it.id == "ireland" })
         assertTrue(catalog.any { it.id == "greenland-arctic-circle-trail" })
@@ -118,4 +127,67 @@ class WorldwideMapCatalogTest {
 
         assertEquals(original, restored)
     }
+
+    @Test
+    fun `catalogue accepts 1024 regions`() {
+        val array = JSONArray()
+        repeat(WorldwideMapCatalog.MAXIMUM_REGIONS) { index -> array.put(regionObject(index)) }
+
+        assertEquals(WorldwideMapCatalog.MAXIMUM_REGIONS, WorldwideMapCatalog.decode(array.toString()).size)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `catalogue rejects more than 1024 regions`() {
+        val array = JSONArray()
+        repeat(WorldwideMapCatalog.MAXIMUM_REGIONS + 1) { index -> array.put(regionObject(index)) }
+
+        WorldwideMapCatalog.decode(array.toString())
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `catalogue rejects documents larger than 20 MB`() {
+        WorldwideMapCatalog.decode(" ".repeat(WorldwideMapCatalog.MAXIMUM_BYTES + 1))
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun `structured presentation metadata must be complete`() {
+        val incomplete = regionObject(1).apply { remove("classification") }
+        WorldwideMapCatalog.decode(JSONArray().put(incomplete).toString())
+    }
+
+    @Test
+    fun `legacy title context remains supported`() {
+        val legacy = regionObject(1).apply {
+            remove("country")
+            remove("countryCodes")
+            remove("classification")
+        }
+        val region = WorldwideMapCatalog.decode(JSONArray().put(legacy).toString()).single()
+
+        assertEquals("Azores", region.displayTitle)
+        assertEquals("🇵🇹 Portugal · Islands", region.catalogueContext)
+    }
+
+    @Test
+    fun `bundled presentation metadata upgrades a legacy saved catalogue`() {
+        val bundled = WorldwideMapCatalog.decode(azores).single()
+        val saved = bundled.copy(
+            title = "Azores",
+            version = "2.0.2",
+            country = null,
+            countryCodes = emptyList(),
+            classification = null,
+        )
+
+        val merged = WorldwideMapCatalog.mergeBundledAndSaved(listOf(bundled), listOf(saved)).single()
+
+        assertEquals("2.0.2", merged.version)
+        assertEquals("Azores", merged.displayTitle)
+        assertEquals("🇵🇹 Portugal · Islands", merged.catalogueContext)
+        assertTrue("Portugal" in merged.catalogueSearchText)
+    }
+
+    private fun regionObject(index: Int): JSONObject =
+        JSONObject(JSONArray(azores).getJSONObject(0).toString())
+            .put("id", "map-$index")
 }

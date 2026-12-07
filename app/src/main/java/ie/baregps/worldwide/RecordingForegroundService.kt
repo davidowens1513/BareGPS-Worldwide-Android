@@ -338,6 +338,9 @@ class RecordingForegroundService : Service() {
                     deviceRebootedSinceRecordingStarted -> "The phone restarted while GPX recording was active."
                     else -> "BareGPS was updated while GPX recording was active."
                 }
+                activeRecordingFile(context).delete()
+                recordingDiagnosticsFile(context).delete()
+                context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
                 prefs.edit()
                     .putBoolean(PREF_IS_RECORDING_ACTIVE, false)
                     .putLong(PREF_APP_LAST_UPDATE_TIME, currentAppLastUpdateTime)

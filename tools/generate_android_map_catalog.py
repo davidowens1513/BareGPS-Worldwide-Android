@@ -7,6 +7,17 @@ import argparse
 import json
 from pathlib import Path
 
+MAXIMUM_REGIONS = 1_024
+MAXIMUM_BYTES = 20_000_000
+CLASSIFICATIONS = {
+    "Long-distance trail",
+    "National park",
+    "Mountain area",
+    "Islands",
+    "Walking area",
+    "Geographical region",
+}
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
@@ -20,11 +31,17 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    worldwide = json.loads(args.worldwide.read_text())
+    worldwide_document = json.loads(args.worldwide.read_text())
     releases = json.loads(args.releases.read_text())
 
+    if isinstance(worldwide_document, dict):
+        if worldwide_document.get("schemaVersion") != 1:
+            raise SystemExit("Unsupported Worldwide catalogue")
+        worldwide = worldwide_document.get("regions")
+    else:
+        worldwide = worldwide_document
     if not isinstance(worldwide, list) or not worldwide:
-        raise SystemExit("Worldwide catalogue must be a non-empty JSON array")
+        raise SystemExit("Worldwide catalogue must contain a non-empty regions array")
     if releases.get("format") != "openbaremap-app-bundle-catalog-v1":
         raise SystemExit("Unsupported OpenBareMap release catalogue")
 
@@ -58,6 +75,7 @@ def main() -> None:
         if metadata is None:
             metadata = new_region_metadata(region_id, args.regions, group_by_region)
         region = dict(metadata)
+        validate_presentation(region)
         region.update(
             version=versions[region_id],
             url=android["url"],
@@ -69,8 +87,13 @@ def main() -> None:
         android_regions.append(region)
 
     android_regions.sort(key=lambda item: (item["group"]["order"], item["title"].casefold()))
+    if len(android_regions) > MAXIMUM_REGIONS:
+        raise SystemExit(f"Android catalogue exceeds {MAXIMUM_REGIONS} regions")
+    document = json.dumps(android_regions, indent=2, sort_keys=True) + "\n"
+    if len(document.encode()) > MAXIMUM_BYTES:
+        raise SystemExit(f"Android catalogue exceeds {MAXIMUM_BYTES} bytes")
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(android_regions, indent=2, sort_keys=True) + "\n")
+    args.output.write_text(document)
     print(f"Wrote {len(android_regions)} Android map regions to {args.output}")
 
 
@@ -106,6 +129,23 @@ def new_region_metadata(region_id: str, regions: Path, group_by_region: dict[str
         if polygons:
             metadata["coveragePolygons"] = polygons
     return metadata
+
+
+def validate_presentation(region: dict) -> None:
+    country = region.get("country")
+    country_codes = region.get("countryCodes")
+    classification = region.get("classification")
+    if not isinstance(country, str) or not country or len(country) > 120:
+        raise SystemExit(f"Invalid country for {region.get('id')}")
+    if (
+        not isinstance(country_codes, list)
+        or not 1 <= len(country_codes) <= 8
+        or len(set(country_codes)) != len(country_codes)
+        or any(not isinstance(code, str) or len(code) != 2 or not code.isalpha() or not code.isupper() for code in country_codes)
+    ):
+        raise SystemExit(f"Invalid country codes for {region.get('id')}")
+    if classification not in CLASSIFICATIONS:
+        raise SystemExit(f"Invalid classification for {region.get('id')}")
 
 
 if __name__ == "__main__":

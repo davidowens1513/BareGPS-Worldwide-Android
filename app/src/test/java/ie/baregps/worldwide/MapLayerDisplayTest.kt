@@ -5,7 +5,7 @@ import org.junit.Test
 
 class MapLayerDisplayTest {
     @Test
-    fun `downloaded region status matches build 135`() {
+    fun `downloaded region status matches build 136`() {
         assertEquals(
             "Showing: OpenBareMap — Azores\nDownloaded regions switch automatically as you pan.",
             MapLayerDisplay.currentDescription("OpenBareMap", "Azores"),

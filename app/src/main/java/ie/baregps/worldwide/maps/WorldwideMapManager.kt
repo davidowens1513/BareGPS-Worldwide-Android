@@ -114,7 +114,7 @@ class WorldwideMapManager(context: Context) {
             return
         }
         val request = DownloadManager.Request(Uri.parse(region.url))
-            .setTitle("BareGPS Worldwide — ${region.title}")
+            .setTitle("BareGPS Worldwide — ${region.displayTitle}")
             .setDescription("OpenBareMap ${region.version}")
             .setAllowedOverMetered(!wiFiOnly)
             .setAllowedOverRoaming(false)
@@ -236,7 +236,7 @@ class WorldwideMapManager(context: Context) {
                     .apply()
                 downloadFile.delete()
                 clearTransfer()
-                handler.post { update(WorldwideMapTransferState.Complete(region.id, "${region.title} installed")) }
+                handler.post { update(WorldwideMapTransferState.Complete(region.id, "${region.displayTitle} installed")) }
             } catch (failure: Exception) {
                 downloadFile.delete()
                 clearTransfer()
@@ -265,23 +265,7 @@ class WorldwideMapManager(context: Context) {
             }
         }
         if (saved.isEmpty()) return bundledRegions
-        val merged = bundledRegions.associateBy(WorldwideMapRegion::id).toMutableMap()
-        saved.forEach { region ->
-            val bundled = merged[region.id]
-            if (bundled == null || compareVersions(region.version, bundled.version) >= 0) merged[region.id] = region
-        }
-        return merged.values
-            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
-    }
-
-    private fun compareVersions(left: String, right: String): Int {
-        val leftParts = left.split('.').map { it.toIntOrNull() ?: 0 }
-        val rightParts = right.split('.').map { it.toIntOrNull() ?: 0 }
-        for (index in 0 until maxOf(leftParts.size, rightParts.size)) {
-            val comparison = (leftParts.getOrElse(index) { 0 }).compareTo(rightParts.getOrElse(index) { 0 })
-            if (comparison != 0) return comparison
-        }
-        return 0
+        return WorldwideMapCatalog.mergeBundledAndSaved(bundledRegions, saved)
     }
 
     private fun saveCatalog(catalog: List<WorldwideMapRegion>) {
@@ -298,7 +282,7 @@ class WorldwideMapManager(context: Context) {
             connectTimeout = 12_000
             readTimeout = 20_000
             requestMethod = "GET"
-            setRequestProperty("User-Agent", "BareGPSWorldwideAndroid/2.0.1")
+            setRequestProperty("User-Agent", "BareGPSWorldwideAndroid/2.0.2")
         }
         return try {
             require(connection.responseCode == 200) { "Catalogue unavailable" }

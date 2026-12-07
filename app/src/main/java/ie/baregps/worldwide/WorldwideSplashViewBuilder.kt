@@ -64,7 +64,7 @@ class WorldwideSplashViewBuilder(
         })
 
         val versionLabel = TextView(context).apply {
-            text = "Ver 2.0.1"
+            text = "Ver 2.0.2"
             setTextColor(Color.WHITE)
             textSize = 11f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.ITALIC)
